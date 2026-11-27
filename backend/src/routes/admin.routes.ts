@@ -10,7 +10,12 @@ import {
   addQuestion,
   updateQuestion,
   deleteQuestion,
+  getAdminTests,
   createTest,
+  deleteTest,
+  getAdminTestResults,
+  getAdminTestResultDetail,
+  deleteAdminTestResult,
   deleteStudent,
   clearStudentProfiles,
   getTeachers,
@@ -39,6 +44,12 @@ router.post('/questions', addQuestion);
 router.put('/questions/:id', updateQuestion);
 router.delete('/questions/:id', deleteQuestion);
 
+// Test Management & Results Routes for Teachers & Admins
+router.get('/tests', getAdminTests);
 router.post('/tests', createTest);
+router.delete('/tests/:id', deleteTest);
+router.get('/test-results', getAdminTestResults);
+router.get('/test-results/:id', getAdminTestResultDetail);
+router.delete('/test-results/:id', deleteAdminTestResult);
 
 export default router;

@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth';
 import { prisma } from '../database/prisma';
+import { enrichWithStepByStepSolution } from '../ai/stepByStepSolver';
 import {
   getCanonicalSubjectName,
   ensureSubjectInDatabase,
@@ -363,36 +364,473 @@ export const deleteQuestion = async (req: AuthenticatedRequest, res: Response) =
   }
 };
 
+export const getAdminTests = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { subjectId, standard, search } = req.query;
+
+    const where: any = {};
+    if (subjectId && subjectId !== 'ALL') {
+      where.subjectId = String(subjectId);
+    }
+    if (standard && standard !== 'ALL') {
+      where.subject = { standard: String(standard) };
+    }
+    if (search) {
+      const q = String(search).trim();
+      where.OR = [
+        { title: { contains: q } },
+        { titleGu: { contains: q } },
+        { description: { contains: q } },
+        { subject: { name: { contains: q } } }
+      ];
+    }
+
+    const tests = await prisma.test.findMany({
+      where,
+      include: {
+        subject: true,
+        testQuestions: {
+          include: {
+            question: {
+              include: {
+                options: true,
+                topic: {
+                  include: {
+                    chapter: true
+                  }
+                }
+              }
+            }
+          },
+          orderBy: { order: 'asc' }
+        },
+        attempts: {
+          select: {
+            id: true,
+            score: true,
+            maxScore: true,
+            percentage: true,
+            completedAt: true
+          }
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const formattedTests = tests.map(test => {
+      const attemptsCount = test.attempts.length;
+      const avgPercentage = attemptsCount > 0
+        ? Math.round(test.attempts.reduce((sum, a) => sum + a.percentage, 0) / attemptsCount)
+        : 0;
+      const passCount = test.attempts.filter(a => a.percentage >= test.passPercentage).length;
+
+      return {
+        id: test.id,
+        title: test.title,
+        titleGu: test.titleGu || test.title,
+        description: test.description,
+        descriptionGu: test.descriptionGu,
+        subjectId: test.subjectId,
+        subjectName: test.subject.name,
+        subjectNameGu: test.subject.nameGu || test.subject.name,
+        standard: test.subject.standard,
+        difficulty: test.difficulty,
+        durationMinutes: test.durationMinutes,
+        passPercentage: test.passPercentage,
+        createdAt: test.createdAt,
+        questionsCount: test.testQuestions.length,
+        attemptsCount,
+        avgPercentage,
+        passCount,
+        questions: test.testQuestions.map(tq => ({
+          id: tq.question.id,
+          order: tq.order,
+          questionText: tq.question.questionText,
+          questionTextGu: tq.question.questionTextGu,
+          difficulty: tq.question.difficulty,
+          explanation: tq.question.explanation,
+          explanationGu: tq.question.explanationGu,
+          topicName: tq.question.topic?.name,
+          topicNameGu: tq.question.topic?.nameGu,
+          chapterName: tq.question.topic?.chapter?.name,
+          chapterNameGu: tq.question.topic?.chapter?.nameGu,
+          options: tq.question.options
+        }))
+      };
+    });
+
+    res.json({ tests: formattedTests });
+  } catch (error) {
+    console.error('getAdminTests error:', error);
+    res.status(500).json({ error: 'Failed to fetch tests' });
+  }
+};
+
 export const createTest = async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { title, titleGu, description, descriptionGu, subjectId, difficulty, durationMinutes, questionIds } = req.body;
+    const {
+      title,
+      titleGu,
+      description,
+      descriptionGu,
+      subjectId,
+      difficulty,
+      durationMinutes,
+      passPercentage,
+      questionIds = [],
+      customQuestions = []
+    } = req.body;
 
-    if (!title || !subjectId || !questionIds || questionIds.length === 0) {
-      return res.status(400).json({ error: 'Title, subjectId, and questionIds are required' });
+    if (!title || !subjectId) {
+      return res.status(400).json({ error: 'Title and subjectId are required' });
+    }
+
+    const finalQuestionIds: string[] = [...(questionIds || [])];
+
+    // If teacher authored custom questions on the fly, persist them first
+    if (Array.isArray(customQuestions) && customQuestions.length > 0) {
+      for (const cq of customQuestions) {
+        if (cq.questionText && cq.topicId && Array.isArray(cq.options) && cq.options.length > 0) {
+          const createdQ = await prisma.question.create({
+            data: {
+              topicId: cq.topicId,
+              questionText: cq.questionText,
+              questionTextGu: cq.questionTextGu || cq.questionText,
+              explanation: cq.explanation || '',
+              explanationGu: cq.explanationGu || cq.explanation || '',
+              difficulty: cq.difficulty || difficulty || 'MEDIUM',
+              options: {
+                create: cq.options.map((o: any) => ({
+                  optionText: o.optionText,
+                  optionTextGu: o.optionTextGu || o.optionText,
+                  isCorrect: Boolean(o.isCorrect)
+                }))
+              }
+            }
+          });
+          finalQuestionIds.push(createdQ.id);
+        }
+      }
+    }
+
+    if (finalQuestionIds.length === 0) {
+      return res.status(400).json({ error: 'At least one question is required to create a test' });
     }
 
     const test = await prisma.test.create({
       data: {
         title,
         titleGu: titleGu || title,
-        description,
-        descriptionGu: descriptionGu || description,
+        description: description || '',
+        descriptionGu: descriptionGu || description || '',
         subjectId,
         difficulty: difficulty || 'MEDIUM',
         durationMinutes: durationMinutes ? parseInt(durationMinutes) : 15,
+        passPercentage: passPercentage !== undefined ? parseFloat(passPercentage) : 60.0,
         testQuestions: {
-          create: questionIds.map((qId: string, idx: number) => ({
+          create: finalQuestionIds.map((qId: string, idx: number) => ({
             questionId: qId,
             order: idx + 1
           }))
         }
       },
-      include: { testQuestions: true }
+      include: {
+        subject: true,
+        testQuestions: {
+          include: {
+            question: {
+              include: {
+                options: true
+              }
+            }
+          }
+        }
+      }
     });
 
     res.status(201).json({ message: 'Test created successfully', test });
   } catch (error) {
+    console.error('createTest error:', error);
     res.status(500).json({ error: 'Failed to create test' });
+  }
+};
+
+export const deleteTest = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const existing = await prisma.test.findUnique({
+      where: { id },
+      include: { attempts: { select: { id: true } } }
+    });
+
+    if (!existing) {
+      return res.status(404).json({ error: 'Test not found' });
+    }
+
+    const attemptIds = existing.attempts.map(a => a.id);
+    if (attemptIds.length > 0) {
+      await prisma.studentAnswer.deleteMany({
+        where: { attemptId: { in: attemptIds } }
+      });
+      await prisma.testAttempt.deleteMany({
+        where: { id: { in: attemptIds } }
+      });
+    }
+
+    await prisma.testQuestion.deleteMany({ where: { testId: id } });
+    await prisma.test.delete({ where: { id } });
+
+    res.json({ message: 'Test deleted successfully' });
+  } catch (error) {
+    console.error('deleteTest error:', error);
+    res.status(500).json({ error: 'Failed to delete test' });
+  }
+};
+
+export const getAdminTestResults = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { standard, subjectId, testId, search, status } = req.query;
+
+    const where: any = {};
+
+    if (testId && testId !== 'ALL') {
+      where.testId = String(testId);
+    }
+
+    if (subjectId && subjectId !== 'ALL') {
+      where.test = { ...where.test, subjectId: String(subjectId) };
+    }
+
+    if (standard && standard !== 'ALL') {
+      where.user = {
+        ...where.user,
+        profile: { standard: String(standard) }
+      };
+    }
+
+    if (search) {
+      const q = String(search).trim();
+      where.OR = [
+        { user: { name: { contains: q } } },
+        { user: { email: { contains: q } } },
+        { user: { profile: { rollNumber: { contains: q } } } },
+        { test: { title: { contains: q } } },
+        { test: { titleGu: { contains: q } } }
+      ];
+    }
+
+    if (status === 'PASSED') {
+      where.percentage = { gte: 50 };
+    } else if (status === 'REMEDIAL' || status === 'FAILED') {
+      where.percentage = { lt: 50 };
+    }
+
+    const attempts = await prisma.testAttempt.findMany({
+      where,
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            profile: true
+          }
+        },
+        test: {
+          include: {
+            subject: true
+          }
+        }
+      },
+      orderBy: { completedAt: 'desc' }
+    });
+
+    const totalAttempts = attempts.length;
+    const passedCount = attempts.filter(a => a.percentage >= 50).length;
+    const remedialCount = totalAttempts - passedCount;
+    const avgPercentage = totalAttempts > 0
+      ? Math.round((attempts.reduce((sum, a) => sum + a.percentage, 0) / totalAttempts) * 10) / 10
+      : 0;
+    const passRate = totalAttempts > 0
+      ? Math.round((passedCount / totalAttempts) * 100)
+      : 0;
+
+    const formattedAttempts = attempts.map(a => ({
+      id: a.id,
+      studentId: a.userId,
+      studentName: a.user.name,
+      studentEmail: a.user.email,
+      studentRollNo: a.user.profile?.rollNumber || '-',
+      studentStandard: a.user.profile?.standard || 'Standard 8',
+      studentDivision: a.user.profile?.division || 'A',
+      testId: a.testId,
+      testTitle: a.test.title,
+      testTitleGu: a.test.titleGu || a.test.title,
+      subjectId: a.test.subjectId,
+      subjectName: a.test.subject.name,
+      subjectNameGu: a.test.subject.nameGu || a.test.subject.name,
+      difficulty: a.test.difficulty,
+      passPercentage: a.test.passPercentage,
+      score: a.score,
+      maxScore: a.maxScore,
+      percentage: Math.round(a.percentage * 10) / 10,
+      accuracy: Math.round(a.accuracy * 10) / 10,
+      timeTakenSeconds: a.timeTakenSeconds,
+      correctCount: a.correctCount,
+      wrongCount: a.wrongCount,
+      unansweredCount: a.unansweredCount,
+      isPassed: a.percentage >= a.test.passPercentage,
+      requiresRemedial: a.percentage < 50,
+      completedAt: a.completedAt
+    }));
+
+    res.json({
+      attempts: formattedAttempts,
+      stats: {
+        totalAttempts,
+        avgPercentage,
+        passedCount,
+        remedialCount,
+        passRate
+      }
+    });
+  } catch (error) {
+    console.error('getAdminTestResults error:', error);
+    res.status(500).json({ error: 'Failed to fetch test results' });
+  }
+};
+
+export const getAdminTestResultDetail = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const attempt = await prisma.testAttempt.findUnique({
+      where: { id },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            profile: true
+          }
+        },
+        test: {
+          include: {
+            subject: true
+          }
+        },
+        studentAnswers: {
+          include: {
+            question: {
+              include: {
+                options: true,
+                topic: {
+                  include: {
+                    chapter: true
+                  }
+                }
+              }
+            },
+            selectedOption: true
+          }
+        }
+      }
+    });
+
+    if (!attempt) {
+      return res.status(404).json({ error: 'Test result not found' });
+    }
+
+    const detailedAnswers = attempt.studentAnswers.map(sa => {
+      const correctOpt = sa.question.options.find(o => o.isCorrect);
+      return {
+        questionId: sa.questionId,
+        questionText: sa.question.questionText,
+        questionTextGu: sa.question.questionTextGu || sa.question.questionText,
+        difficulty: sa.question.difficulty,
+        chapterName: sa.question.topic?.chapter?.name || '',
+        chapterNameGu: sa.question.topic?.chapter?.nameGu || '',
+        topicName: sa.question.topic?.name || '',
+        topicNameGu: sa.question.topic?.nameGu || sa.question.topic?.name || '',
+        selectedOptionId: sa.selectedOptionId,
+        selectedOptionText: sa.selectedOption?.optionText || 'Unanswered',
+        selectedOptionTextGu: sa.selectedOption?.optionTextGu || (sa.selectedOption ? sa.selectedOption.optionText : 'અનુત્તરિત'),
+        correctOptionId: correctOpt?.id,
+        correctOptionText: correctOpt?.optionText || '',
+        correctOptionTextGu: correctOpt?.optionTextGu || correctOpt?.optionText || '',
+        isCorrect: sa.isCorrect,
+        timeTakenSeconds: sa.timeTakenSeconds,
+        explanation: sa.question.explanation,
+        explanationGu: sa.question.explanationGu || sa.question.explanation,
+        options: sa.question.options.map(opt => ({
+          id: opt.id,
+          optionText: opt.optionText,
+          optionTextGu: opt.optionTextGu || opt.optionText,
+          isCorrect: opt.isCorrect
+        })),
+        stepByStepSolution: enrichWithStepByStepSolution(
+          sa.questionId,
+          sa.question.questionText,
+          attempt.test.subject.name,
+          sa.question.topic?.name || '',
+          sa.question.explanation || undefined
+        )
+      };
+    });
+
+    res.json({
+      attempt: {
+        id: attempt.id,
+        studentId: attempt.userId,
+        studentName: attempt.user.name,
+        studentEmail: attempt.user.email,
+        studentRollNo: attempt.user.profile?.rollNumber || '-',
+        studentStandard: attempt.user.profile?.standard || 'Standard 8',
+        studentDivision: attempt.user.profile?.division || 'A',
+        testId: attempt.testId,
+        testTitle: attempt.test.title,
+        testTitleGu: attempt.test.titleGu || attempt.test.title,
+        description: attempt.test.description,
+        descriptionGu: attempt.test.descriptionGu,
+        subjectName: attempt.test.subject.name,
+        subjectNameGu: attempt.test.subject.nameGu || attempt.test.subject.name,
+        standard: attempt.test.subject.standard,
+        difficulty: attempt.test.difficulty,
+        durationMinutes: attempt.test.durationMinutes,
+        passPercentage: attempt.test.passPercentage,
+        score: attempt.score,
+        maxScore: attempt.maxScore,
+        percentage: attempt.percentage,
+        accuracy: attempt.accuracy,
+        timeTakenSeconds: attempt.timeTakenSeconds,
+        correctCount: attempt.correctCount,
+        wrongCount: attempt.wrongCount,
+        unansweredCount: attempt.unansweredCount,
+        isPassed: attempt.percentage >= attempt.test.passPercentage,
+        requiresRemedial: attempt.percentage < 50,
+        completedAt: attempt.completedAt,
+        detailedAnswers
+      }
+    });
+  } catch (error) {
+    console.error('getAdminTestResultDetail error:', error);
+    res.status(500).json({ error: 'Failed to fetch test result details' });
+  }
+};
+
+export const deleteAdminTestResult = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    await prisma.studentAnswer.deleteMany({ where: { attemptId: id } });
+    await prisma.testAttempt.delete({ where: { id } });
+
+    res.json({ message: 'Test attempt deleted successfully' });
+  } catch (error) {
+    console.error('deleteAdminTestResult error:', error);
+    res.status(500).json({ error: 'Failed to delete test attempt' });
   }
 };
 

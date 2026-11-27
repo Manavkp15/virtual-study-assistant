@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useTranslation } from 'react-i18next';
 import { tr, trSubject, trItem, getLocalizedStandardLabel } from '../utils/tr';
 import { useAuth } from '../context/AuthContext';
+import { TeacherTestCreator } from '../components/TeacherTestCreator';
+import { TeacherTestResults } from '../components/TeacherTestResults';
 import {
   TEACHER_SUBJECTS,
   getLocalizedSubjectName,
@@ -13,6 +15,9 @@ import {
 import {
   ShieldCheck,
   Plus,
+  PlusCircle,
+  GraduationCap,
+  Layers,
   BookOpen,
   FileQuestion,
   Users,
@@ -39,6 +44,7 @@ export const AdminDashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { t, i18n } = useTranslation(['admin', 'common']);
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
 
   const [overview, setOverview] = useState<any | null>(null);
@@ -47,17 +53,36 @@ export const AdminDashboardPage: React.FC = () => {
   const [homeworkAnalytics, setHomeworkAnalytics] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'PERFORMANCE' | 'TEACHERS' | 'SUBJECTS' | 'QUESTION_BANK' | 'HOMEWORK_ANALYTICS'>('PERFORMANCE');
+  const [activeTab, setActiveTab] = useState<'PERFORMANCE' | 'CREATE_TEST' | 'TEST_RESULTS' | 'TEACHERS' | 'SUBJECTS' | 'QUESTION_BANK' | 'HOMEWORK_ANALYTICS'>('PERFORMANCE');
+  const [targetTestIdForResults, setTargetTestIdForResults] = useState<string>('ALL');
 
-  // Synchronize active tab with URL query parameters for deep linking from sidebar menu
+  // Synchronize active tab with URL query parameters and path for deep linking from sidebar menu
   useEffect(() => {
+    if (location.pathname === '/teacher/create-test') {
+      setActiveTab('CREATE_TEST');
+      return;
+    }
+    if (location.pathname === '/teacher/test-results') {
+      setActiveTab('TEST_RESULTS');
+      return;
+    }
+
     const tabParam = searchParams.get('tab');
+    const testIdParam = searchParams.get('testId');
+    if (testIdParam) {
+      setTargetTestIdForResults(testIdParam);
+    }
+
     if (tabParam) {
       const lower = tabParam.toLowerCase();
       if (['subjects', 'chapters', 'topics'].includes(lower)) {
         setActiveTab('SUBJECTS');
       } else if (['questions', 'question_bank'].includes(lower)) {
         setActiveTab('QUESTION_BANK');
+      } else if (['create-test', 'create_test', 'createtest', 'new-test', 'tests', 'create'].includes(lower)) {
+        setActiveTab('CREATE_TEST');
+      } else if (['test-results', 'test_results', 'results', 'testresults', 'tests-results'].includes(lower)) {
+        setActiveTab('TEST_RESULTS');
       } else if (['teachers', 'teacher'].includes(lower)) {
         setActiveTab('TEACHERS');
       } else if (['students', 'users', 'performance'].includes(lower)) {
@@ -66,7 +91,18 @@ export const AdminDashboardPage: React.FC = () => {
         setActiveTab('HOMEWORK_ANALYTICS');
       }
     }
-  }, [searchParams]);
+  }, [searchParams, location.pathname]);
+
+  const handleViewResultsForTest = (testId: string) => {
+    setTargetTestIdForResults(testId);
+    setActiveTab('TEST_RESULTS');
+    navigate(`/teacher-dashboard?tab=test-results&testId=${testId}`, { replace: true });
+  };
+
+  const handleGoToCreateTest = () => {
+    setActiveTab('CREATE_TEST');
+    navigate('/teacher-dashboard?tab=create-test', { replace: true });
+  };
 
   // Standard Filter State for Student Roster
   const [rosterStandardFilter, setRosterStandardFilter] = useState<string>('ALL');
@@ -487,6 +523,141 @@ export const AdminDashboardPage: React.FC = () => {
           <HelpCircle className="w-4 h-4 text-rose-400" />
           <span>{errorMsg}</span>
         </div>
+      )}
+
+      {/* Primary Navigation Tabs */}
+      <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('PERFORMANCE');
+            navigate('/teacher-dashboard?tab=students', { replace: true });
+          }}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+            activeTab === 'PERFORMANCE'
+              ? 'bg-blue-600 text-white shadow-blue-600/30 ring-1 ring-blue-500/50'
+              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+          }`}
+        >
+          <GraduationCap className="w-4 h-4" />
+          <span>{tr('વિદ્યાર્થીઓ & પ્રદર્શન', 'Students & Performance')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('CREATE_TEST');
+            navigate('/teacher-dashboard?tab=create-test', { replace: true });
+          }}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+            activeTab === 'CREATE_TEST'
+              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-indigo-600/30 ring-1 ring-indigo-500/50'
+              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+          }`}
+        >
+          <PlusCircle className="w-4 h-4 text-amber-300" />
+          <span>{tr('ટેસ્ટ બનાવો (Create Test)', 'Create Test')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('TEST_RESULTS');
+            navigate('/teacher-dashboard?tab=test-results', { replace: true });
+          }}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+            activeTab === 'TEST_RESULTS'
+              ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-purple-600/30 ring-1 ring-purple-500/50'
+              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+          }`}
+        >
+          <Award className="w-4 h-4 text-emerald-300" />
+          <span>{tr('ટેસ્ટ પરિણામો (Test Results)', 'Test Results')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('QUESTION_BANK');
+            navigate('/teacher-dashboard?tab=questions', { replace: true });
+          }}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+            activeTab === 'QUESTION_BANK'
+              ? 'bg-blue-600 text-white shadow-blue-600/30 ring-1 ring-blue-500/50'
+              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+          }`}
+        >
+          <FileQuestion className="w-4 h-4" />
+          <span>{tr('પ્રશ્ન બેંક', 'Question Bank')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('SUBJECTS');
+            navigate('/teacher-dashboard?tab=subjects', { replace: true });
+          }}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+            activeTab === 'SUBJECTS'
+              ? 'bg-blue-600 text-white shadow-blue-600/30 ring-1 ring-blue-500/50'
+              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+          }`}
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>{tr('વિષયો & પ્રકરણો', 'Subjects & Chapters')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('HOMEWORK_ANALYTICS');
+            navigate('/teacher-dashboard?tab=homework', { replace: true });
+          }}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+            activeTab === 'HOMEWORK_ANALYTICS'
+              ? 'bg-blue-600 text-white shadow-blue-600/30 ring-1 ring-blue-500/50'
+              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          <span>{tr('ગૃહકાર્ય એનાલિટિક્સ', 'Homework Analytics')}</span>
+        </button>
+
+        {user?.role === 'ADMIN' && (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('TEACHERS');
+              navigate('/teacher-dashboard?tab=teachers', { replace: true });
+            }}
+            className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
+              activeTab === 'TEACHERS'
+                ? 'bg-blue-600 text-white shadow-blue-600/30 ring-1 ring-blue-500/50'
+                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>{tr('શિક્ષકો', 'Teachers')}</span>
+          </button>
+        )}
+      </div>
+
+      {/* CREATE TEST SECTION */}
+      {activeTab === 'CREATE_TEST' && (
+        <TeacherTestCreator
+          onViewResults={handleViewResultsForTest}
+          onTestCreated={() => {
+            fetchAdminData();
+          }}
+        />
+      )}
+
+      {/* TEST RESULTS SECTION */}
+      {activeTab === 'TEST_RESULTS' && (
+        <TeacherTestResults
+          initialTestId={targetTestIdForResults}
+          onNavigateToCreateTest={handleGoToCreateTest}
+        />
       )}
 
       {/* 1. STUDENT PERFORMANCE VIEW */}
