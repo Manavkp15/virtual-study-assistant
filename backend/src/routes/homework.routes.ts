@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { authenticateToken, requireAdmin } from '../middleware/auth';
-import { homeworkMultiUpload } from '../services/fileStorage';
+import { homeworkMultiUpload, homeworkUpload } from '../services/fileStorage';
 import {
   getStudentHomeworks,
   getStudentHomeworkSummary,
   getHomeworkById,
+  streamHomeworkPdf,
   submitStudentHomework,
   getSubmissionDetails,
   streamSubmissionPageFile,
@@ -22,6 +23,19 @@ import {
 } from '../controllers/homeworkController';
 
 const router = Router();
+
+// Single PDF upload middleware for teacher homework attachment
+const handleTeacherHomeworkPdf = (req: any, res: any, next: any) => {
+  homeworkUpload.single('file')(req, res, (err: any) => {
+    if (err) {
+      if (err.message === 'ONLY_PDF_AND_IMAGES_ALLOWED') {
+        return res.status(400).json({ error: 'Only PDF documents (.pdf) are allowed' });
+      }
+      return res.status(400).json({ error: err.message || 'PDF upload error' });
+    }
+    next();
+  });
+};
 
 // Multi-file upload middleware (PDF, JPG, PNG, WEBP)
 const handleHomeworkUpload = (req: any, res: any, next: any) => {
@@ -44,6 +58,7 @@ router.get('/student/summary', authenticateToken, getStudentHomeworkSummary);
 router.get('/submissions/:id/details', authenticateToken, getSubmissionDetails);
 router.get('/submissions/:id/pdf', authenticateToken, streamSubmissionPdf);
 router.get('/submissions/:id/file/:pageId', authenticateToken, streamSubmissionPageFile);
+router.get('/:id/pdf', authenticateToken, streamHomeworkPdf);
 router.get('/:id', authenticateToken, getHomeworkById);
 router.post('/:id/submit', authenticateToken, handleHomeworkUpload, submitStudentHomework);
 
@@ -57,8 +72,8 @@ router.get('/parent/overview', authenticateToken, getParentHomeworkOverview);
 // ============================================================================
 router.get('/teacher/overview', authenticateToken, requireAdmin, getTeacherHomeworkOverview);
 router.get('/teacher/submissions', authenticateToken, requireAdmin, getTeacherSubmissions);
-router.post('/', authenticateToken, requireAdmin, createHomework);
-router.put('/:id', authenticateToken, requireAdmin, updateHomework);
+router.post('/', authenticateToken, requireAdmin, handleTeacherHomeworkPdf, createHomework);
+router.put('/:id', authenticateToken, requireAdmin, handleTeacherHomeworkPdf, updateHomework);
 router.delete('/:id', authenticateToken, requireAdmin, deleteHomework);
 
 // Teacher approval & marks adjustment
