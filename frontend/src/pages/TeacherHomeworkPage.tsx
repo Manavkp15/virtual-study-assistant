@@ -447,6 +447,19 @@ export const TeacherHomeworkPage: React.FC = () => {
       return;
     }
 
+    const hasValidPdf =
+      Boolean(homeworkPdfFile) ||
+      (Boolean(editingHomework) && Boolean(existingPdfName) && !removeExistingPdf);
+    if (!hasValidPdf) {
+      setErrorMsg(
+        tr(
+          'ગૃહકાર્ય બનાવવા માટે PDF ફાઇલ અપલોડ કરવી ફરજિયાત છે.',
+          'Homework PDF is required. Please upload a PDF file using the Add PDF button.'
+        )
+      );
+      return;
+    }
+
     const payload = {
       title,
       titleGu: titleGu || undefined,
@@ -1141,7 +1154,7 @@ export const TeacherHomeworkPage: React.FC = () => {
                 <div>
                   <label className="block text-xs font-bold uppercase text-slate-300 flex items-center space-x-2">
                     <FileText className="w-4 h-4 text-blue-400" />
-                    <span>{tr('હોમવર્ક PDF જોડો (વૈકલ્પિક)', 'Homework PDF Attachment (Optional)')}</span>
+                    <span>{tr('હોમવર્ક PDF ફાઇલ *', 'Homework PDF Attachment *')}</span>
                   </label>
                   <p className="text-[11px] text-slate-400 mt-0.5">
                     {tr('વિદ્યાર્થીઓ માટે વર્કશીટ અથવા પ્રશ્નપત્રની PDF ફાઇલ અપલોડ કરો.', 'Upload a worksheet or question paper PDF for students to view and download.')}

@@ -872,6 +872,13 @@ export const createHomework = async (req: AuthenticatedRequest, res: Response) =
       return res.status(400).json({ error: 'Title, Subject, and Due Date are required.' });
     }
 
+    if (!req.file) {
+      return res.status(400).json({
+        error: 'A PDF file is required to create homework.',
+        messageGu: 'ગૃહકાર્ય બનાવવા માટે PDF ફાઇલ અપલોડ કરવી ફરજિયાત છે.'
+      });
+    }
+
     // Parse questions array (handles both JSON and multipart/form-data string)
     let rawQuestions = questions;
     if (typeof rawQuestions === 'string') {
@@ -883,14 +890,10 @@ export const createHomework = async (req: AuthenticatedRequest, res: Response) =
     }
     const questionsList: any[] = Array.isArray(rawQuestions) ? rawQuestions : [];
 
-    // Handle optional attached PDF file from teacher
-    let pdfFilePath: string | null = null;
-    let originalFileName: string | null = null;
-    if (req.file) {
-      await persistFile(req.file.path, req.file.filename, req.file.mimetype, req.file.originalname);
-      pdfFilePath = req.file.filename;
-      originalFileName = req.file.originalname;
-    }
+    // Persist mandatory attached PDF file from teacher
+    await persistFile(req.file.path, req.file.filename, req.file.mimetype, req.file.originalname);
+    const pdfFilePath: string = req.file.filename;
+    const originalFileName: string = req.file.originalname;
 
     // Calculate total marks from questions or default
     let calculatedMaxMarks = Number(maxMarks) || 0;
