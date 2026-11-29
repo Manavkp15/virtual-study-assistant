@@ -69,6 +69,7 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
 
   // Custom question authoring modal state
   const [isAddQuestionModalOpen, setIsAddQuestionModalOpen] = useState<boolean>(false);
+  const [modalError, setModalError] = useState<string>('');
   const [newQText, setNewQText] = useState<string>('');
   const [newQExplanation, setNewQExplanation] = useState<string>('');
   const [newQDifficulty, setNewQDifficulty] = useState<string>('MEDIUM');
@@ -185,16 +186,17 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
   // Handle adding custom question on the fly
   const handleSaveCustomQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModalError('');
     if (!newQText.trim()) {
-      setErrorMsg(tr('પ્રશ્નનું લખાણ દાખલ કરો.', 'Please enter question text.'));
+      setModalError(tr('પ્રશ્નનું લખાણ દાખલ કરો.', 'Please enter question text.'));
       return;
     }
-    if (!newQTopicId) {
-      setErrorMsg(tr('કૃપા કરીને મુદ્દો (Topic) પસંદ કરો.', 'Please select a topic.'));
+    if (!subjectId && !newQTopicId) {
+      setModalError(tr('કૃપા કરીને પહેલા વિષય પસંદ કરો.', 'Please select a subject first.'));
       return;
     }
     if (!newQOptA.trim() || !newQOptB.trim() || !newQOptC.trim() || !newQOptD.trim()) {
-      setErrorMsg(tr('બધા ૪ વિકલ્પો ભરવા જરૂરી છે.', 'All 4 options are required.'));
+      setModalError(tr('બધા ૪ વિકલ્પો ભરવા જરૂરી છે.', 'All 4 options are required.'));
       return;
     }
 
@@ -207,7 +209,8 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
       ];
 
       const res = await api.post('/admin/questions', {
-        topicId: newQTopicId,
+        topicId: newQTopicId || undefined,
+        subjectId,
         questionText: newQText,
         questionTextGu: newQText,
         explanation: newQExplanation,
@@ -226,6 +229,7 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
 
       // Reset modal fields
       setIsAddQuestionModalOpen(false);
+      setModalError('');
       setNewQText('');
       setNewQExplanation('');
       setNewQOptA('');
@@ -235,7 +239,7 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
       setNewQCorrectIdx(0);
     } catch (err: any) {
       console.error('Error creating custom question:', err);
-      setErrorMsg(err.response?.data?.error || tr('પ્રશ્ન ઉમેરવામાં નિષ્ફળ.', 'Failed to create question.'));
+      setModalError(err.response?.data?.error || tr('પ્રશ્ન ઉમેરવામાં નિષ્ફળ.', 'Failed to create question.'));
     }
   };
 
@@ -955,23 +959,33 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
               </button>
             </div>
 
+            {modalError && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{modalError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSaveCustomQuestion} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    {tr('મુદ્દો (Topic)', 'Topic')} <span className="text-rose-400">*</span>
+                    {tr('મુદ્દો (Topic - વૈકલ્પિક)', 'Topic (Optional)')}
                   </label>
                   <select
                     value={newQTopicId}
                     onChange={(e) => setNewQTopicId(e.target.value)}
                     className="w-full py-2 px-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white"
-                    required
                   >
-                    {availableTopics.map(t => (
-                      <option key={t.id} value={t.id}>
-                        {trItem(t.nameGu, t.name)}
-                      </option>
-                    ))}
+                    {availableTopics.length === 0 ? (
+                      <option value="">{tr('સામાન્ય મુદ્દો (Default Topic)', 'General / Default Topic')}</option>
+                    ) : (
+                      availableTopics.map(t => (
+                        <option key={t.id} value={t.id}>
+                          {trItem(t.nameGu, t.name)}
+                        </option>
+                      ))
+                    )}
                   </select>
                 </div>
 
