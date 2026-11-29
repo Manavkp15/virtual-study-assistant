@@ -434,29 +434,6 @@ export const TeacherHomeworkPage: React.FC = () => {
       return;
     }
 
-    if (questions.length === 0 || !questions[0].questionText.trim()) {
-      setErrorMsg('Please enter at least one question for the homework assignment.');
-      return;
-    }
-
-    const formattedQuestions = questions.map(q => ({
-      questionNumber: q.questionNumber,
-      questionText: q.questionText,
-      questionTextGu: q.questionTextGu || null,
-      maxMarks: Number(q.maxMarks) || 5,
-      modelAnswer: q.modelAnswer,
-      modelAnswerGu: q.modelAnswerGu || null,
-      alternativeAnswers: q.alternativeAnswers
-        ? q.alternativeAnswers.split('\n').map(s => s.trim()).filter(Boolean)
-        : [],
-      rubric: q.rubric.filter(r => r.criterion.trim().length > 0),
-      keywords: q.keywords
-        ? q.keywords.split(',').map(s => s.trim()).filter(Boolean)
-        : []
-    }));
-
-    const totalCalculatedMarks = formattedQuestions.reduce((acc, q) => acc + q.maxMarks, 0);
-
     const payload = {
       title,
       titleGu: titleGu || undefined,
@@ -469,9 +446,9 @@ export const TeacherHomeworkPage: React.FC = () => {
       division,
       language,
       dueDate,
-      maxMarks: totalCalculatedMarks > 0 ? totalCalculatedMarks : Number(maxMarks) || 10,
+      maxMarks: Number(maxMarks) || 10,
       allowResubmission,
-      questions: formattedQuestions
+      questions: []
     };
 
     try {
@@ -480,7 +457,7 @@ export const TeacherHomeworkPage: React.FC = () => {
         setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક અપડેટ થયું!', 'Homework updated successfully!'));
       } else {
         await api.post('/homework', payload);
-        setSuccessMsg(tr('ગૃહકાર્ય અને રુબ્રિક્સ સફળતાપૂર્વક તૈયાર થયું!', 'Homework created with AI rubrics successfully!'));
+        setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક તૈયાર થયું!', 'Homework created successfully!'));
       }
 
       resetForm();
@@ -943,21 +920,12 @@ export const TeacherHomeworkPage: React.FC = () => {
             <div>
               <h2 className="text-lg font-black text-white flex items-center space-x-2">
                 <Plus className="w-5 h-5 text-blue-400" />
-                <span>{editingHomework ? 'Edit Homework Assignment' : 'Create & Assign Homework with AI Rubric'}</span>
+                <span>{editingHomework ? 'Edit Homework Assignment' : 'Create & Assign Homework'}</span>
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Define questions, model answers, acceptable alternative answers, and marking rubrics.
+                Set title, subject, class, instructions, due date, and total marks for the homework.
               </p>
             </div>
-
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              className="px-3.5 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold flex items-center space-x-1.5 self-start sm:self-auto"
-            >
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>Load Example (Photosynthesis Rubric)</span>
-            </button>
           </div>
 
           <form onSubmit={handleSaveHomework} className="space-y-6">
@@ -1092,171 +1060,17 @@ export const TeacherHomeworkPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-slate-300 mb-1">Total Marks</label>
+                <label className="block text-xs font-bold uppercase text-slate-300 mb-1">Total Marks *</label>
                 <input
                   type="number"
-                  value={questions.reduce((acc, q) => acc + (Number(q.maxMarks) || 0), 0) || maxMarks}
-                  readOnly
-                  className="w-full px-3.5 py-2.5 bg-slate-800/60 border border-slate-700 rounded-xl text-xs text-emerald-400 font-bold"
+                  min={1}
+                  max={1000}
+                  required
+                  value={maxMarks}
+                  onChange={(e) => setMaxMarks(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-emerald-400 font-bold focus:outline-none focus:border-blue-500"
                 />
               </div>
-            </div>
-
-            {/* Questions Builder Section */}
-            <div className="space-y-4 pt-4 border-t border-slate-800">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center space-x-2">
-                    <Sliders className="w-4 h-4 text-purple-400" />
-                    <span>Questions, Model Answers & Rubrics ({questions.length})</span>
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Define maximum marks and marking criteria per question. AI will evaluate answers against these rules.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleAddQuestion}
-                  className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-md shadow-purple-600/30"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Question</span>
-                </button>
-              </div>
-
-              {questions.map((q, qIndex) => (
-                <div key={qIndex} className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <span className="font-extrabold text-blue-400 text-sm">
-                      Question {q.questionNumber}
-                    </span>
-                    <div className="flex items-center space-x-3">
-                      <div className="flex items-center space-x-1.5">
-                        <span className="text-xs text-slate-400 font-semibold">Marks:</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={50}
-                          value={q.maxMarks}
-                          onChange={(e) => handleUpdateQuestion(qIndex, 'maxMarks', e.target.value)}
-                          className="w-16 px-2 py-1 bg-slate-800 border border-slate-700 rounded-lg text-xs text-center text-white font-bold"
-                        />
-                      </div>
-                      {questions.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveQuestion(qIndex)}
-                          className="p-1 text-slate-400 hover:text-rose-400 transition-colors"
-                          title="Remove question"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Question Text *</label>
-                    <input
-                      type="text"
-                      required
-                      value={q.questionText}
-                      onChange={(e) => handleUpdateQuestion(qIndex, 'questionText', e.target.value)}
-                      placeholder="e.g. What is photosynthesis?"
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-emerald-400 mb-1">Model / Correct Answer *</label>
-                    <textarea
-                      rows={2}
-                      required
-                      value={q.modelAnswer}
-                      onChange={(e) => handleUpdateQuestion(qIndex, 'modelAnswer', e.target.value)}
-                      placeholder="e.g. Photosynthesis is the process by which green plants prepare food using sunlight, carbon dioxide and water in the presence of chlorophyll."
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Acceptable Alternative Answers (One per line)
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={q.alternativeAnswers}
-                      onChange={(e) => handleUpdateQuestion(qIndex, 'alternativeAnswers', e.target.value)}
-                      placeholder="Food making process in plants using solar energy, CO2 and moisture."
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
-
-                  {/* Marking Rubric Breakdown */}
-                  <div className="space-y-2 pt-2 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-purple-300">
-                        Marking Rubric / Criteria ({q.rubric.length})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleAddRubricItem(qIndex)}
-                        className="text-[11px] text-purple-400 hover:text-purple-300 font-bold flex items-center space-x-1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add Criterion</span>
-                      </button>
-                    </div>
-
-                    <div className="space-y-2">
-                      {q.rubric.map((r, rIndex) => (
-                        <div key={rIndex} className="flex items-center space-x-2">
-                          <input
-                            type="text"
-                            value={r.criterion}
-                            onChange={(e) => handleUpdateRubricItem(qIndex, rIndex, 'criterion', e.target.value)}
-                            placeholder="e.g. Definition of process"
-                            className="flex-1 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500"
-                          />
-                          <div className="flex items-center space-x-1">
-                            <input
-                              type="number"
-                              min={0.5}
-                              max={q.maxMarks}
-                              step={0.5}
-                              value={r.marks}
-                              onChange={(e) => handleUpdateRubricItem(qIndex, rIndex, 'marks', e.target.value)}
-                              className="w-16 px-2 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-center text-emerald-400 font-bold"
-                            />
-                            <span className="text-[11px] text-slate-400">mk</span>
-                          </div>
-                          {q.rubric.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveRubricItem(qIndex, rIndex)}
-                              className="p-1 text-slate-400 hover:text-rose-400"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">Keywords (Comma separated)</label>
-                    <input
-                      type="text"
-                      value={q.keywords}
-                      onChange={(e) => handleUpdateQuestion(qIndex, 'keywords', e.target.value)}
-                      placeholder="e.g. photosynthesis, sunlight, carbon dioxide, water, chlorophyll"
-                      className="w-full px-3.5 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500"
-                    />
-                  </div>
-                </div>
-              ))}
             </div>
 
             <div className="pt-4 flex justify-end space-x-3">
