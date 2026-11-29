@@ -1173,7 +1173,7 @@ export const TeacherHomeworkPage: React.FC = () => {
                     className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center space-x-2 shadow-md shadow-indigo-600/30 transition-all"
                   >
                     <Upload className="w-4 h-4" />
-                    <span>{homeworkPdfFile || (existingPdfName && !removeExistingPdf) ? tr('PDF બદલો', 'Change PDF') : tr('PDF જોડો (Attach PDF)', 'Attach PDF')}</span>
+                    <span>{homeworkPdfFile || (existingPdfName && !removeExistingPdf) ? tr('PDF બદલો', 'Change PDF') : tr('PDF ઉમેરો (Add PDF)', 'Add PDF')}</span>
                   </button>
                 </div>
               </div>
