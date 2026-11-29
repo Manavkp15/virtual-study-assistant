@@ -4,7 +4,6 @@ import api from '../services/api';
 import { useTranslation } from 'react-i18next';
 import { tr, trSubject, trItem, getLocalizedStandardLabel } from '../utils/tr';
 import { useAuth } from '../context/AuthContext';
-import { TeacherTestCreator } from '../components/TeacherTestCreator';
 import { TeacherTestResults } from '../components/TeacherTestResults';
 import {
   TEACHER_SUBJECTS,
@@ -15,7 +14,6 @@ import {
 import {
   ShieldCheck,
   Plus,
-  PlusCircle,
   GraduationCap,
   Layers,
   BookOpen,
@@ -53,15 +51,11 @@ export const AdminDashboardPage: React.FC = () => {
   const [homeworkAnalytics, setHomeworkAnalytics] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'PERFORMANCE' | 'CREATE_TEST' | 'TEST_RESULTS' | 'TEACHERS' | 'SUBJECTS' | 'QUESTION_BANK' | 'HOMEWORK_ANALYTICS'>('PERFORMANCE');
+  const [activeTab, setActiveTab] = useState<'PERFORMANCE' | 'TEST_RESULTS' | 'TEACHERS' | 'SUBJECTS' | 'QUESTION_BANK' | 'HOMEWORK_ANALYTICS'>('PERFORMANCE');
   const [targetTestIdForResults, setTargetTestIdForResults] = useState<string>('ALL');
 
   // Synchronize active tab with URL query parameters and path for deep linking from sidebar menu
   useEffect(() => {
-    if (location.pathname === '/teacher/create-test') {
-      setActiveTab('CREATE_TEST');
-      return;
-    }
     if (location.pathname === '/teacher/test-results') {
       setActiveTab('TEST_RESULTS');
       return;
@@ -79,8 +73,6 @@ export const AdminDashboardPage: React.FC = () => {
         setActiveTab('SUBJECTS');
       } else if (['questions', 'question_bank'].includes(lower)) {
         setActiveTab('QUESTION_BANK');
-      } else if (['create-test', 'create_test', 'createtest', 'new-test', 'tests', 'create'].includes(lower)) {
-        setActiveTab('CREATE_TEST');
       } else if (['test-results', 'test_results', 'results', 'testresults', 'tests-results'].includes(lower)) {
         setActiveTab('TEST_RESULTS');
       } else if (['teachers', 'teacher'].includes(lower)) {
@@ -92,17 +84,6 @@ export const AdminDashboardPage: React.FC = () => {
       }
     }
   }, [searchParams, location.pathname]);
-
-  const handleViewResultsForTest = (testId: string) => {
-    setTargetTestIdForResults(testId);
-    setActiveTab('TEST_RESULTS');
-    navigate(`/teacher-dashboard?tab=test-results&testId=${testId}`, { replace: true });
-  };
-
-  const handleGoToCreateTest = () => {
-    setActiveTab('CREATE_TEST');
-    navigate('/teacher-dashboard?tab=create-test', { replace: true });
-  };
 
   // Standard Filter State for Student Roster
   const [rosterStandardFilter, setRosterStandardFilter] = useState<string>('ALL');
@@ -546,22 +527,6 @@ export const AdminDashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={() => {
-            setActiveTab('CREATE_TEST');
-            navigate('/teacher-dashboard?tab=create-test', { replace: true });
-          }}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shadow-sm ${
-            activeTab === 'CREATE_TEST'
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-indigo-600/30 ring-1 ring-indigo-500/50'
-              : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800/80'
-          }`}
-        >
-          <PlusCircle className="w-4 h-4 text-amber-300" />
-          <span>{tr('ટેસ્ટ બનાવો (Create Test)', 'Create Test')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
             setActiveTab('TEST_RESULTS');
             navigate('/teacher-dashboard?tab=test-results', { replace: true });
           }}
@@ -642,21 +607,10 @@ export const AdminDashboardPage: React.FC = () => {
         )}
       </div>
 
-      {/* CREATE TEST SECTION */}
-      {activeTab === 'CREATE_TEST' && (
-        <TeacherTestCreator
-          onViewResults={handleViewResultsForTest}
-          onTestCreated={() => {
-            fetchAdminData();
-          }}
-        />
-      )}
-
       {/* TEST RESULTS SECTION */}
       {activeTab === 'TEST_RESULTS' && (
         <TeacherTestResults
           initialTestId={targetTestIdForResults}
-          onNavigateToCreateTest={handleGoToCreateTest}
         />
       )}
 
