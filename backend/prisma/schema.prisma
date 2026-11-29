@@ -311,6 +311,8 @@ model Homework {
   maxMarks           Float                @default(20.0)
   totalQuestions     Int                  @default(0)
   allowResubmission  Boolean              @default(true)
+  pdfFilePath        String?
+  originalFileName   String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
   questions          HomeworkQuestion[]
