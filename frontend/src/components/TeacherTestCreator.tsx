@@ -67,11 +67,6 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
   const [passPercentage, setPassPercentage] = useState<number>(60);
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<string[]>([]);
 
-  // Filter state for picking questions
-  const [questionSearch, setQuestionSearch] = useState<string>('');
-  const [selectedTopicFilter, setSelectedTopicFilter] = useState<string>('ALL');
-  const [selectedDifficultyFilter, setSelectedDifficultyFilter] = useState<string>('ALL');
-
   // Custom question authoring modal state
   const [isAddQuestionModalOpen, setIsAddQuestionModalOpen] = useState<boolean>(false);
   const [newQText, setNewQText] = useState<string>('');
@@ -99,17 +94,13 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const [subRes, qRes, testsRes] = await Promise.all([
+      const [subRes, testsRes] = await Promise.all([
         api.get('/student/subjects'),
-        api.get('/admin/questions'),
         api.get('/admin/tests').catch(() => ({ data: { tests: [] } }))
       ]);
 
       const subList = subRes.data?.subjects || subRes.data || [];
       setSubjects(subList);
-
-      const qList = qRes.data?.questions || qRes.data || [];
-      setQuestions(qList);
 
       const tList = testsRes.data?.tests || [];
       setExistingTests(tList);
@@ -176,62 +167,13 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
     });
   }
 
-  // Filtered available questions for the selected subject & standard
-  const availableQuestions = questions.filter(q => {
-    const qSubId = q.topic?.chapter?.subject?.id;
-    const qStd = q.topic?.chapter?.subject?.standard || 'Standard 8';
-
-    if (qSubId && subjectId && qSubId !== subjectId) return false;
-    if (qStd !== standard) return false;
-
-    if (selectedTopicFilter !== 'ALL' && q.topicId !== selectedTopicFilter) {
-      return false;
-    }
-
-    if (selectedDifficultyFilter !== 'ALL' && q.difficulty !== selectedDifficultyFilter) {
-      return false;
-    }
-
-    if (questionSearch.trim()) {
-      const term = questionSearch.toLowerCase();
-      const txt = (q.questionText || '').toLowerCase();
-      const txtGu = (q.questionTextGu || '').toLowerCase();
-      const topName = (q.topic?.name || '').toLowerCase();
-      if (!txt.includes(term) && !txtGu.includes(term) && !topName.includes(term)) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-
-  const toggleQuestionSelection = (qId: string) => {
-    setSelectedQuestionIds(prev =>
-      prev.includes(qId) ? prev.filter(id => id !== qId) : [...prev, qId]
-    );
-  };
-
-  // Quick auto-select random questions
-  const handleAutoSelect = (count: number) => {
-    const pool = [...availableQuestions];
-    // Fisher-Yates shuffle
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-    const chosen = pool.slice(0, count).map(q => q.id);
-    setSelectedQuestionIds(chosen);
-    setMsg(tr(`${chosen.length} પ્રશ્નો સ્વચાલિત રીતે પસંદ કરવામાં આવ્યા છે.`, `Auto-selected ${chosen.length} questions.`));
-    setTimeout(() => setMsg(''), 4000);
-  };
-
-  const handleSelectAllVisible = () => {
-    const visibleIds = availableQuestions.map(q => q.id);
-    const combined = Array.from(new Set([...selectedQuestionIds, ...visibleIds]));
-    setSelectedQuestionIds(combined);
+  const handleRemoveQuestionFromTest = (qId: string) => {
+    setQuestions(prev => prev.filter(q => q.id !== qId));
+    setSelectedQuestionIds(prev => prev.filter(id => id !== qId));
   };
 
   const handleClearSelection = () => {
+    setQuestions([]);
     setSelectedQuestionIds([]);
   };
 
@@ -345,6 +287,7 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
       // Reset form
       setTitle('');
       setDescription('');
+      setQuestions([]);
       setSelectedQuestionIds([]);
       fetchTestsList();
       setActiveSubTab('LIST');
@@ -633,41 +576,33 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
             </div>
           </div>
 
-          {/* Card 2: Question Selector */}
+          {/* Card 2: Teacher-Authored Questions */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center space-x-2">
                   <FileQuestion className="w-4 h-4 text-indigo-400" />
-                  <span>{tr('૨. પ્રશ્નો પસંદ કરો (Question Bank)', '2. Select Questions from Bank')}</span>
+                  <span>{tr('૨. ટેસ્ટના પ્રશ્નો ઉમેરો (Test Questions)', '2. Add Test Questions')}</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {tr(
-                    `પસંદ કરેલ: ${selectedQuestionIds.length} પ્રશ્નો (ઉપલબ્ધ કુલ: ${availableQuestions.length} પ્રશ્નો)`,
-                    `Selected: ${selectedQuestionIds.length} questions (Total available: ${availableQuestions.length} questions)`
+                    `ઉમેરેલ પ્રશ્નો: ${questions.length}`,
+                    `Added questions: ${questions.length}`
                   )}
                 </p>
               </div>
 
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center gap-2">
-                {/* Auto select buttons */}
-                <div className="flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                  <span className="text-[11px] font-semibold text-slate-400 px-2 flex items-center space-x-1">
-                    <Shuffle className="w-3 h-3 text-purple-400" />
-                    <span>{tr('ઝડપી:', 'Auto:')}</span>
-                  </span>
-                  {[5, 10, 15, 20].map(n => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => handleAutoSelect(n)}
-                      className="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-800 text-slate-300 hover:bg-purple-600 hover:text-white transition-all"
-                    >
-                      {n} Qs
-                    </button>
-                  ))}
-                </div>
+                {questions.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearSelection}
+                    className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold"
+                  >
+                    {tr('બધા હટાવો', 'Clear All')}
+                  </button>
+                )}
 
                 {/* Add new custom question button */}
                 <button
@@ -678,7 +613,7 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
                     }
                     setIsAddQuestionModalOpen(true);
                   }}
-                  className="px-3 py-2 rounded-xl bg-purple-600/20 text-purple-300 border border-purple-500/30 hover:bg-purple-600 hover:text-white text-xs font-semibold transition-all flex items-center space-x-1.5 shadow-sm"
+                  className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all flex items-center space-x-1.5 shadow-md shadow-purple-600/30"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{tr('નવો પ્રશ્ન ઉમેરો', 'Add New Question')}</span>
@@ -686,80 +621,24 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
               </div>
             </div>
 
-            {/* Filter Tools */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={questionSearch}
-                  onChange={(e) => setQuestionSearch(e.target.value)}
-                  placeholder={tr('પ્રશ્ન શોધો...', 'Search question text...')}
-                  className="w-full py-2 pl-9 pr-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* Topic Filter */}
-              <div>
-                <select
-                  value={selectedTopicFilter}
-                  onChange={(e) => setSelectedTopicFilter(e.target.value)}
-                  className="w-full py-2 px-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
-                >
-                  <option value="ALL">{tr('તમામ મુદ્દાઓ (All Topics)', 'All Topics')}</option>
-                  {availableTopics.map(t => (
-                    <option key={t.id} value={t.id}>
-                      {trItem(t.nameGu, t.name)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Question Difficulty Filter */}
-              <div className="flex items-center space-x-2">
-                <select
-                  value={selectedDifficultyFilter}
-                  onChange={(e) => setSelectedDifficultyFilter(e.target.value)}
-                  className="flex-1 py-2 px-3 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
-                >
-                  <option value="ALL">{tr('તમામ કઠિનતા (All Difficulties)', 'All Difficulties')}</option>
-                  <option value="EASY">{tr('સરળ (Easy)', 'Easy')}</option>
-                  <option value="MEDIUM">{tr('મધ્યમ (Medium)', 'Medium')}</option>
-                  <option value="HARD">{tr('કઠિન (Hard)', 'Hard')}</option>
-                </select>
-
-                <button
-                  type="button"
-                  onClick={handleSelectAllVisible}
-                  className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold whitespace-nowrap"
-                >
-                  {tr('બધા પસંદ', 'Select All')}
-                </button>
-                {selectedQuestionIds.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClearSelection}
-                    className="px-2.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-[11px] font-semibold whitespace-nowrap"
-                  >
-                    {tr('ખાલી કરો', 'Clear')}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Questions List */}
-            {availableQuestions.length === 0 ? (
+            {/* Added Questions List */}
+            {questions.length === 0 ? (
               <div className="p-8 text-center bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-3">
                 <FileQuestion className="w-8 h-8 text-slate-500 mx-auto" />
                 <p className="text-xs text-slate-400">
                   {tr(
-                    'આ વિષય અને ધોરણ માટે કોઈ પ્રશ્નો મળ્યા નથી. કૃપા કરીને "નવો પ્રશ્ન ઉમેરો" બટન દબાવી પ્રશ્નો બનાવો.',
-                    'No questions found for this standard and subject. Use "Add New Question" to author questions.'
+                    'હજુ સુધી કોઈ પ્રશ્ન ઉમેરેલ નથી. ટેસ્ટ માટે પ્રશ્નો બનાવવા "નવો પ્રશ્ન ઉમેરો" પર ક્લિક કરો.',
+                    'No questions added yet. Click "Add New Question" to create questions for this test.'
                   )}
                 </p>
                 <button
                   type="button"
-                  onClick={() => setIsAddQuestionModalOpen(true)}
+                  onClick={() => {
+                    if (availableTopics.length > 0) {
+                      setNewQTopicId(availableTopics[0].id);
+                    }
+                    setIsAddQuestionModalOpen(true);
+                  }}
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold inline-flex items-center space-x-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -768,102 +647,88 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
               </div>
             ) : (
               <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1 overscroll-contain">
-                {availableQuestions.map((q, idx) => {
-                  const isSelected = selectedQuestionIds.includes(q.id);
-                  const correctOption = q.options?.find((o: any) => o.isCorrect);
-
-                  return (
-                    <div
-                      key={q.id}
-                      onClick={() => toggleQuestionSelection(q.id)}
-                      className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-blue-600/15 border-blue-500/50 shadow-md ring-1 ring-blue-500/30'
-                          : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start space-x-3 flex-1 min-w-0">
-                          {/* Selection Checkbox */}
-                          <div
-                            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                              isSelected
-                                ? 'bg-blue-600 border-blue-500 text-white'
-                                : 'border-slate-600 bg-slate-800'
+                {questions.map((q, idx) => (
+                  <div
+                    key={q.id}
+                    className="p-4 rounded-xl border bg-blue-600/10 border-blue-500/40 shadow-sm transition-all"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-2 flex-1 min-w-0">
+                        {/* Tags */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded">
+                            #{idx + 1}
+                          </span>
+                          {q.topic?.name && (
+                            <span className="text-[10px] font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded">
+                              {trItem(q.topic.nameGu, q.topic.name)}
+                            </span>
+                          )}
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                              q.difficulty === 'EASY'
+                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
+                                : q.difficulty === 'HARD'
+                                ? 'bg-rose-500/10 text-rose-300 border-rose-500/20'
+                                : 'bg-blue-500/10 text-blue-300 border-blue-500/20'
                             }`}
                           >
-                            {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                          </div>
+                            {q.difficulty}
+                          </span>
+                        </div>
 
-                          <div className="space-y-2 flex-1 min-w-0">
-                            {/* Tags */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
-                                #{idx + 1}
-                              </span>
-                              {q.topic?.name && (
-                                <span className="text-[10px] font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded">
-                                  {trItem(q.topic.nameGu, q.topic.name)}
-                                </span>
-                              )}
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                                  q.difficulty === 'EASY'
-                                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-                                    : q.difficulty === 'HARD'
-                                    ? 'bg-rose-500/10 text-rose-300 border-rose-500/20'
-                                    : 'bg-blue-500/10 text-blue-300 border-blue-500/20'
+                        {/* Question text */}
+                        <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+                          {trItem(q.questionTextGu, q.questionText)}
+                        </p>
+
+                        {/* Options Grid */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                          {q.options?.map((opt: any, oIdx: number) => {
+                            const letters = ['A', 'B', 'C', 'D'];
+                            return (
+                              <div
+                                key={opt.id || oIdx}
+                                className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center space-x-2 border ${
+                                  opt.isCorrect
+                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-semibold'
+                                    : 'bg-slate-900 border-slate-800/80 text-slate-300'
                                 }`}
                               >
-                                {q.difficulty}
-                              </span>
-                            </div>
-
-                            {/* Question text */}
-                            <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-                              {trItem(q.questionTextGu, q.questionText)}
-                            </p>
-
-                            {/* Options Grid */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                              {q.options?.map((opt: any, oIdx: number) => {
-                                const letters = ['A', 'B', 'C', 'D'];
-                                return (
-                                  <div
-                                    key={opt.id || oIdx}
-                                    className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center space-x-2 border ${
-                                      opt.isCorrect
-                                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-semibold'
-                                        : 'bg-slate-900 border-slate-800/80 text-slate-300'
-                                    }`}
-                                  >
-                                    <span className={`w-4 h-4 rounded text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                                      opt.isCorrect ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
-                                    }`}>
-                                      {letters[oIdx]}
-                                    </span>
-                                    <span className="truncate">{trItem(opt.optionTextGu, opt.optionText)}</span>
-                                    {opt.isCorrect && (
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-auto" />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-
-                            {/* Explanation preview if available */}
-                            {(q.explanation || q.explanationGu) && (
-                              <p className="text-[11px] text-slate-400 italic pt-1">
-                                <span className="font-semibold text-slate-300">{tr('સમજૂતી:', 'Explanation:')}</span>{' '}
-                                {trItem(q.explanationGu, q.explanation)}
-                              </p>
-                            )}
-                          </div>
+                                <span className={`w-4 h-4 rounded text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                                  opt.isCorrect ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                                }`}>
+                                  {letters[oIdx]}
+                                </span>
+                                <span className="truncate">{trItem(opt.optionTextGu, opt.optionText)}</span>
+                                {opt.isCorrect && (
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-auto" />
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
+
+                        {/* Explanation preview if available */}
+                        {(q.explanation || q.explanationGu) && (
+                          <p className="text-[11px] text-slate-400 italic pt-1">
+                            <span className="font-semibold text-slate-300">{tr('સમજૂતી:', 'Explanation:')}</span>{' '}
+                            {trItem(q.explanationGu, q.explanation)}
+                          </p>
+                        )}
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveQuestionFromTest(q.id)}
+                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all shrink-0"
+                        title={tr('પ્રશ્ન હટાવો', 'Remove question')}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                  );
-                })}
+                  </div>
+                ))}
               </div>
             )}
           </div>
