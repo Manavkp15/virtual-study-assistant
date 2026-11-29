@@ -248,7 +248,9 @@ export const App: React.FC = () => {
                 <Route path="/dashboard" element={<StudentRoute />} />
                 <Route path="/teacher-dashboard" element={<TeacherRoute />} />
                 <Route path="/admin" element={<TeacherRoute />} />
+                <Route path="/teacher/create-test" element={<RequireTeacher><AdminDashboardPage /></RequireTeacher>} />
                 <Route path="/teacher/test-results" element={<RequireTeacher><AdminDashboardPage /></RequireTeacher>} />
+                <Route path="/teacher/tests" element={<RequireTeacher><AdminDashboardPage /></RequireTeacher>} />
 
                 {/* Video Lecture Routes */}
                 <Route path="/video-lectures" element={<VideoLecturesPage />} />

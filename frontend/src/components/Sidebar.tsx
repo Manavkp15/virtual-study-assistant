@@ -37,7 +37,8 @@ import {
   FileCheck,
   BookA,
   FileQuestion,
-  TrendingUp
+  TrendingUp,
+  PlusCircle
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -213,6 +214,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title: tr('શિક્ષક સંચાલન', 'Teacher Management', 'शिक्षक प्रबंधन'),
           items: [
             { name: tr('ડેશબોર્ડ', 'Dashboard', 'डैशबोर्ड'), path: '/teacher-dashboard', icon: LayoutDashboard },
+            { name: tr('ટેસ્ટ બનાવો', 'Create Test', 'टेस्ट बनाएं'), path: '/teacher-dashboard?tab=create-test', icon: PlusCircle },
             { name: tr('ટેસ્ટ પરિણામો', 'Test Results', 'परीक्षा परिणाम'), path: '/teacher-dashboard?tab=test-results', icon: FileCheck2 },
             { name: tr('પ્રશ્ન બેંક', 'Question Bank', 'प्रश्न बैंक'), path: '/teacher-dashboard?tab=questions', icon: FileQuestion },
             { name: tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री'), path: '/teacher/materials', icon: Library },
@@ -239,6 +241,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         title: tr('એડમિન કંટ્રોલ', 'Admin Control', 'एडमिन कंट्रोल'),
         items: [
           { name: tr('ડેશબોર્ડ', 'Dashboard', 'डैशबोर्ड'), path: '/teacher-dashboard', icon: ShieldCheck },
+          { name: tr('ટેસ્ટ બનાવો', 'Create Test', 'टेस्ट बनाएं'), path: '/teacher-dashboard?tab=create-test', icon: PlusCircle },
           { name: tr('ટેસ્ટ પરિણામો', 'Test Results', 'परीक्षा परिणाम'), path: '/teacher-dashboard?tab=test-results', icon: FileCheck2 },
           { name: tr('વિદ્યાર્થીઓ', 'Students', 'विद्यार्थी'), path: '/teacher-dashboard?tab=students', icon: GraduationCap },
           { name: tr('શિક્ષકો', 'Teachers', 'शिक्षक'), path: '/teacher-dashboard?tab=teachers', icon: Users },
