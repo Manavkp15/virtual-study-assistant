@@ -13,38 +13,49 @@ import { getTeacherAssignedSubjects } from '../utils/subjectConstants';
 // ============================================================================
 
 /**
+ * Normalize standard strings so "Standard 8" and "Class 8" match seamlessly
+ */
+const getMatchingStandards = (std: string): string[] => {
+  const normalized = (std || 'Standard 8').trim();
+  const match = normalized.match(/\d+/);
+  if (match) {
+    const num = match[0];
+    return Array.from(new Set([normalized, `Standard ${num}`, `Class ${num}`, `Std ${num}`, num, 'ALL']));
+  }
+  return Array.from(new Set([normalized, 'ALL']));
+};
+
+/**
  * Get all assigned homework for the authenticated student's academic standard and division
  */
 export const getStudentHomeworks = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const studentId = req.user?.id;
+    const userRole = req.user?.role;
     if (!studentId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const profile = await prisma.studentProfile.findUnique({
-      where: { userId: studentId }
-    });
+    let whereClause: any = {};
 
-    const standard = profile?.standard || 'Standard 8';
-    const division = profile?.division || 'A';
+    // Teachers and Admins calling this endpoint (e.g. from TeacherHomeworkPage) see all assignments
+    if (userRole !== 'TEACHER' && userRole !== 'ADMIN') {
+      const profile = await prisma.studentProfile.findUnique({
+        where: { userId: studentId }
+      });
+
+      const standard = profile?.standard || 'Standard 8';
+      const division = profile?.division || 'A';
+      const matchingStandards = getMatchingStandards(standard);
+
+      whereClause = {
+        AND: [
+          { standard: { in: matchingStandards } },
+          { division: { in: ['ALL', division, ''] } }
+        ]
+      };
+    }
 
     const homeworks = await prisma.homework.findMany({
-      where: {
-        AND: [
-          {
-            OR: [
-              { standard },
-              { standard: 'ALL' }
-            ]
-          },
-          {
-            OR: [
-              { division: 'ALL' },
-              { division },
-              { division: null as any }
-            ]
-          }
-        ]
-      },
+      where: whereClause,
       include: {
         subject: true,
         chapter: true,
@@ -150,12 +161,14 @@ export const getStudentHomeworkSummary = async (req: AuthenticatedRequest, res: 
     });
 
     const standard = profile?.standard || 'Standard 8';
+    const division = profile?.division || 'A';
+    const matchingStandards = getMatchingStandards(standard);
 
     const homeworks = await prisma.homework.findMany({
       where: {
-        OR: [
-          { standard },
-          { standard: 'ALL' }
+        AND: [
+          { standard: { in: matchingStandards } },
+          { division: { in: ['ALL', division, ''] } }
         ]
       },
       include: {
