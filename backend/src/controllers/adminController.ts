@@ -513,10 +513,6 @@ export const createTest = async (req: AuthenticatedRequest, res: Response) => {
       }
     }
 
-    if (finalQuestionIds.length === 0) {
-      return res.status(400).json({ error: 'At least one question is required to create a test' });
-    }
-
     const test = await prisma.test.create({
       data: {
         title,
@@ -527,12 +523,16 @@ export const createTest = async (req: AuthenticatedRequest, res: Response) => {
         difficulty: difficulty || 'MEDIUM',
         durationMinutes: durationMinutes ? parseInt(durationMinutes) : 15,
         passPercentage: passPercentage !== undefined ? parseFloat(passPercentage) : 60.0,
-        testQuestions: {
-          create: finalQuestionIds.map((qId: string, idx: number) => ({
-            questionId: qId,
-            order: idx + 1
-          }))
-        }
+        ...(finalQuestionIds.length > 0
+          ? {
+              testQuestions: {
+                create: finalQuestionIds.map((qId: string, idx: number) => ({
+                  questionId: qId,
+                  order: idx + 1
+                }))
+              }
+            }
+          : {})
       },
       include: {
         subject: true,

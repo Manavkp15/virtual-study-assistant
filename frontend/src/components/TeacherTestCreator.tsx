@@ -250,10 +250,6 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
       setErrorMsg(tr('કૃપા કરીને વિષય પસંદ કરો.', 'Please select a subject.'));
       return;
     }
-    if (selectedQuestionIds.length === 0) {
-      setErrorMsg(tr('કૃપા કરીને ટેસ્ટ માટે ઓછામાં ઓછો ૧ પ્રશ્ન પસંદ કરો.', 'Please select at least 1 question for the test.'));
-      return;
-    }
 
     setSubmitting(true);
     setMsg('');
@@ -397,11 +393,8 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-white flex items-center space-x-2">
                 <FileCheck2 className="w-4 h-4 text-blue-400" />
-                <span>{tr('૧. કસોટીની મૂળભૂત વિગતો', '1. Test Basic Configuration')}</span>
+                <span>{tr('કસોટીની મૂળભૂત વિગતો', 'Test Basic Configuration')}</span>
               </h3>
-              <span className="text-[11px] font-semibold text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/20">
-                {tr('પગલું ૧/૨', 'Step 1/2')}
-              </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -576,163 +569,6 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
             </div>
           </div>
 
-          {/* Card 2: Teacher-Authored Questions */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                  <FileQuestion className="w-4 h-4 text-indigo-400" />
-                  <span>{tr('૨. ટેસ્ટના પ્રશ્નો ઉમેરો (Test Questions)', '2. Add Test Questions')}</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {tr(
-                    `ઉમેરેલ પ્રશ્નો: ${questions.length}`,
-                    `Added questions: ${questions.length}`
-                  )}
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-2">
-                {questions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleClearSelection}
-                    className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold"
-                  >
-                    {tr('બધા હટાવો', 'Clear All')}
-                  </button>
-                )}
-
-                {/* Add new custom question button */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (availableTopics.length > 0) {
-                      setNewQTopicId(availableTopics[0].id);
-                    }
-                    setIsAddQuestionModalOpen(true);
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all flex items-center space-x-1.5 shadow-md shadow-purple-600/30"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{tr('નવો પ્રશ્ન ઉમેરો', 'Add New Question')}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Added Questions List */}
-            {questions.length === 0 ? (
-              <div className="p-8 text-center bg-slate-950/60 rounded-xl border border-slate-800/80 space-y-3">
-                <FileQuestion className="w-8 h-8 text-slate-500 mx-auto" />
-                <p className="text-xs text-slate-400">
-                  {tr(
-                    'હજુ સુધી કોઈ પ્રશ્ન ઉમેરેલ નથી. ટેસ્ટ માટે પ્રશ્નો બનાવવા "નવો પ્રશ્ન ઉમેરો" પર ક્લિક કરો.',
-                    'No questions added yet. Click "Add New Question" to create questions for this test.'
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (availableTopics.length > 0) {
-                      setNewQTopicId(availableTopics[0].id);
-                    }
-                    setIsAddQuestionModalOpen(true);
-                  }}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold inline-flex items-center space-x-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{tr('પ્રથમ પ્રશ્ન ઉમેરો', 'Add First Question')}</span>
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1 overscroll-contain">
-                {questions.map((q, idx) => (
-                  <div
-                    key={q.id}
-                    className="p-4 rounded-xl border bg-blue-600/10 border-blue-500/40 shadow-sm transition-all"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-2 flex-1 min-w-0">
-                        {/* Tags */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded">
-                            #{idx + 1}
-                          </span>
-                          {q.topic?.name && (
-                            <span className="text-[10px] font-semibold text-purple-300 bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 rounded">
-                              {trItem(q.topic.nameGu, q.topic.name)}
-                            </span>
-                          )}
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                              q.difficulty === 'EASY'
-                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-                                : q.difficulty === 'HARD'
-                                ? 'bg-rose-500/10 text-rose-300 border-rose-500/20'
-                                : 'bg-blue-500/10 text-blue-300 border-blue-500/20'
-                            }`}
-                          >
-                            {q.difficulty}
-                          </span>
-                        </div>
-
-                        {/* Question text */}
-                        <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-                          {trItem(q.questionTextGu, q.questionText)}
-                        </p>
-
-                        {/* Options Grid */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
-                          {q.options?.map((opt: any, oIdx: number) => {
-                            const letters = ['A', 'B', 'C', 'D'];
-                            return (
-                              <div
-                                key={opt.id || oIdx}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center space-x-2 border ${
-                                  opt.isCorrect
-                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 font-semibold'
-                                    : 'bg-slate-900 border-slate-800/80 text-slate-300'
-                                }`}
-                              >
-                                <span className={`w-4 h-4 rounded text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                                  opt.isCorrect ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
-                                }`}>
-                                  {letters[oIdx]}
-                                </span>
-                                <span className="truncate">{trItem(opt.optionTextGu, opt.optionText)}</span>
-                                {opt.isCorrect && (
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 ml-auto" />
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {/* Explanation preview if available */}
-                        {(q.explanation || q.explanationGu) && (
-                          <p className="text-[11px] text-slate-400 italic pt-1">
-                            <span className="font-semibold text-slate-300">{tr('સમજૂતી:', 'Explanation:')}</span>{' '}
-                            {trItem(q.explanationGu, q.explanation)}
-                          </p>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveQuestionFromTest(q.id)}
-                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all shrink-0"
-                        title={tr('પ્રશ્ન હટાવો', 'Remove question')}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
           {/* Floating Action Sticky Bar */}
           <div className="sticky bottom-4 z-20 bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-4 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center space-x-3">
@@ -742,7 +578,7 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
               <div>
                 <p className="text-xs text-slate-400">{tr('ટેસ્ટનો સારાંશ (Summary)', 'Test Summary')}</p>
                 <p className="text-sm font-bold text-white">
-                  {selectedQuestionIds.length} {tr('પ્રશ્નો પસંદ કરેલ', 'Questions Selected')} • {durationMinutes}m • {passPercentage}% {tr('પાસ માર્ક્સ', 'Pass')}
+                  {getLocalizedStandardLabel(standard)} • {durationMinutes}m • {passPercentage}% {tr('પાસ માર્ક્સ', 'Pass')}
                 </p>
               </div>
             </div>
@@ -752,6 +588,8 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
                 type="button"
                 onClick={() => {
                   setTitle('');
+                  setDescription('');
+                  setQuestions([]);
                   setSelectedQuestionIds([]);
                 }}
                 className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition-all"
@@ -761,9 +599,9 @@ export const TeacherTestCreator: React.FC<TeacherTestCreatorProps> = ({
 
               <button
                 type="submit"
-                disabled={submitting || selectedQuestionIds.length === 0}
+                disabled={submitting}
                 className={`px-6 py-2.5 rounded-xl text-xs font-bold text-white flex items-center space-x-2 shadow-lg transition-all ${
-                  submitting || selectedQuestionIds.length === 0
+                  submitting
                     ? 'bg-slate-700 text-slate-400 cursor-not-allowed opacity-60'
                     : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-blue-500/25'
                 }`}
