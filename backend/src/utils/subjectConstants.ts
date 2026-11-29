@@ -168,7 +168,7 @@ export const ensureSubjectInDatabase = async (prisma: PrismaClient, subjectName:
     const code = metadata?.code || `${canonicalName.slice(0, 3).toUpperCase()}101`;
     const nameGu = metadata?.nameGu || canonicalName;
 
-    const existingCode = await prisma.subject.findUnique({ where: { code } });
+    const existingCode = await prisma.subject.findFirst({ where: { code } });
     const finalCode = existingCode ? `${code}_${Date.now().toString().slice(-4)}` : code;
 
     subject = await prisma.subject.create({

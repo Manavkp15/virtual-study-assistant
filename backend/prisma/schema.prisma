@@ -68,9 +68,9 @@ model StudentProfile {
 
 model Subject {
   id          String    @id @default(uuid())
-  name        String    @unique
+  name        String
   nameGu      String?
-  code        String    @unique
+  code        String
   standard    String    @default("Standard 8") // Standard 6, Standard 7, Standard 8
   icon        String    @default("book")
   description String?
@@ -85,6 +85,9 @@ model Subject {
   remedialSessions RemedialSession[]
   teacherSubjects  TeacherSubject[]        @relation("TeacherSubjects")
   teacherMappings  TeacherSubjectMapping[] @relation("TeacherSubjectMappings")
+
+  @@unique([name, standard])
+  @@unique([code, standard])
 }
 
 model Chapter {

@@ -18,7 +18,7 @@ async function init() {
 
   console.log('[Database Init] Pushing schema to database...');
   try {
-    execSync('npx prisma db push --skip-generate', { stdio: 'inherit', env: process.env });
+    execSync('npx prisma db push --skip-generate --accept-data-loss', { stdio: 'inherit', env: process.env });
     console.log('[Database Init] Schema push completed.');
   } catch (err) {
     console.error('[Database Init] Error pushing schema:', err.message);

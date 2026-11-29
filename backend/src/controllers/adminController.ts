@@ -122,17 +122,41 @@ export const getAdminOverview = async (req: AuthenticatedRequest, res: Response)
 export const createSubject = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { name, nameGu, code, icon, description, descriptionGu, standard } = req.body;
-    if (!name || !code) return res.status(400).json({ error: 'Subject name and code are required' });
+    const trimmedName = (name || '').trim();
+    const trimmedCode = (code || '').trim();
+    const targetStandard = (standard || 'Standard 8').trim();
+
+    if (!trimmedName || !trimmedCode) {
+      return res.status(400).json({ error: 'Subject name and code are required' });
+    }
+
+    const existingName = await prisma.subject.findFirst({
+      where: { name: trimmedName, standard: targetStandard }
+    });
+    if (existingName) {
+      return res.status(400).json({
+        error: `Subject "${trimmedName}" already exists for ${targetStandard}`
+      });
+    }
+
+    const existingCode = await prisma.subject.findFirst({
+      where: { code: trimmedCode, standard: targetStandard }
+    });
+    if (existingCode) {
+      return res.status(400).json({
+        error: `Subject code "${trimmedCode}" is already in use for ${targetStandard}`
+      });
+    }
 
     const subject = await prisma.subject.create({
       data: {
-        name,
-        nameGu: nameGu || name,
-        code,
-        standard: standard || 'Standard 8',
+        name: trimmedName,
+        nameGu: (nameGu || trimmedName).trim(),
+        code: trimmedCode,
+        standard: targetStandard,
         icon: icon || 'book',
-        description,
-        descriptionGu,
+        description: description?.trim() || null,
+        descriptionGu: descriptionGu?.trim() || null,
         chapters: {
           create: {
             name: 'General Concepts',
@@ -142,8 +166,8 @@ export const createSubject = async (req: AuthenticatedRequest, res: Response) =>
               create: {
                 name: 'Core Topics',
                 nameGu: 'મુખ્ય મુદ્દાઓ',
-                description: 'Default topic for ' + name,
-                descriptionGu: name + ' માટે મૂળભૂત વિષય'
+                description: 'Default topic for ' + trimmedName,
+                descriptionGu: trimmedName + ' માટે મૂળભૂત વિષય'
               }
             }
           }
@@ -157,8 +181,11 @@ export const createSubject = async (req: AuthenticatedRequest, res: Response) =>
     });
 
     res.status(201).json({ message: 'Subject created successfully', subject });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Create subject error:', error);
+    if (error?.code === 'P2002') {
+      return res.status(400).json({ error: 'A subject with this name or code already exists for this standard' });
+    }
     res.status(500).json({ error: 'Failed to create subject' });
   }
 };
@@ -171,9 +198,9 @@ export const updateSubject = async (req: AuthenticatedRequest, res: Response) =>
     const subject = await prisma.subject.update({
       where: { id },
       data: {
-        name,
-        nameGu,
-        code,
+        name: name?.trim(),
+        nameGu: nameGu?.trim(),
+        code: code?.trim(),
         standard,
         description,
         descriptionGu
@@ -181,8 +208,11 @@ export const updateSubject = async (req: AuthenticatedRequest, res: Response) =>
     });
 
     res.json({ message: 'Subject updated successfully', subject });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Update subject error:', error);
+    if (error?.code === 'P2002') {
+      return res.status(400).json({ error: 'A subject with this name or code already exists for this standard' });
+    }
     res.status(500).json({ error: 'Failed to update subject' });
   }
 };
@@ -201,14 +231,32 @@ export const deleteSubject = async (req: AuthenticatedRequest, res: Response) =>
 export const createChapter = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { subjectId, name, nameGu, order } = req.body;
-    if (!subjectId || !name) return res.status(400).json({ error: 'SubjectId and chapter name are required' });
+    const trimmedName = (name || '').trim();
+    if (!subjectId || !trimmedName) {
+      return res.status(400).json({ error: 'Subject and chapter name are required' });
+    }
 
     const chapter = await prisma.chapter.create({
-      data: { subjectId, name, nameGu: nameGu || name, order: order ? parseInt(order) : 1 }
+      data: {
+        subjectId,
+        name: trimmedName,
+        nameGu: (nameGu || trimmedName).trim(),
+        order: order ? parseInt(order) : 1,
+        topics: {
+          create: {
+            name: 'Core Topics',
+            nameGu: 'મુખ્ય મુદ્દાઓ',
+            description: 'Default topic for ' + trimmedName,
+            descriptionGu: trimmedName + ' માટે મૂળભૂત મુદ્દો'
+          }
+        }
+      },
+      include: { topics: true }
     });
 
     res.status(201).json({ message: 'Chapter created successfully', chapter });
   } catch (error) {
+    console.error('Create chapter error:', error);
     res.status(500).json({ error: 'Failed to create chapter' });
   }
 };

@@ -114,6 +114,11 @@ export const AdminDashboardPage: React.FC = () => {
   const [subjectStandard, setSubjectStandard] = useState('Standard 8');
   const [subjectDesc, setSubjectDesc] = useState('');
 
+  // New Chapter Form State
+  const [chapterSubjectId, setChapterSubjectId] = useState('');
+  const [chapterName, setChapterName] = useState('');
+  const [chapterOrder, setChapterOrder] = useState('1');
+
   // Edit Subject Modal State
   const [editingSubject, setEditingSubject] = useState<any | null>(null);
 
@@ -221,6 +226,33 @@ export const AdminDashboardPage: React.FC = () => {
       fetchAdminData();
     } catch (err: any) {
       setErrorMsg(err.response?.data?.error || tr('વિષય બનાવવામાં નિષ્ફળ', 'Failed to create subject'));
+    }
+  };
+
+  const handleCreateChapter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg('');
+    setErrorMsg('');
+    const targetSubId = chapterSubjectId || (subjects.length > 0 ? subjects[0].id : '');
+    if (!targetSubId || !chapterName.trim()) {
+      setErrorMsg(tr('કૃપા કરીને વિષય અને પ્રકરણનું નામ દાખલ કરો.', 'Please select a subject and enter chapter name.'));
+      return;
+    }
+    try {
+      await api.post('/admin/chapters', {
+        subjectId: targetSubId,
+        name: chapterName.trim(),
+        order: Number(chapterOrder) || 1
+      });
+      setMsg(tr(
+        `પ્રકરણ "${chapterName.trim()}" સફળતાપૂર્વક ઉમેરાયું!`,
+        `Chapter "${chapterName.trim()}" added successfully!`
+      ));
+      setChapterName('');
+      setChapterOrder('1');
+      fetchAdminData();
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.error || tr('પ્રકરણ ઉમેરવામાં નિષ્ફળ', 'Failed to add chapter'));
     }
   };
 
@@ -1018,13 +1050,75 @@ export const AdminDashboardPage: React.FC = () => {
                 {`${tr('માટે વિષય ઉમેરો', 'Add Subject for')} ${getStandardLabel(subjectStandard)}`}
               </button>
             </form>
+
+            {/* Add New Chapter Form */}
+            <div className="pt-6 border-t border-slate-800 space-y-4">
+              <h3 className="font-bold text-base text-white flex items-center space-x-2">
+                <Layers className="w-5 h-5 text-blue-400" />
+                <span>{tr('નવું પ્રકરણ ઉમેરો', 'Add New Chapter')}</span>
+              </h3>
+
+              <form onSubmit={handleCreateChapter} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                    {tr('વિષય પસંદ કરો', 'Select Subject')}
+                  </label>
+                  <select
+                    value={chapterSubjectId || (subjects[0]?.id || '')}
+                    onChange={(e) => setChapterSubjectId(e.target.value)}
+                    className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {trSubject(s)} ({getStandardLabel(s.standard || 'Standard 8')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                      {tr('પ્રકરણનું નામ', 'Chapter Name')}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={chapterName}
+                      onChange={(e) => setChapterName(e.target.value)}
+                      placeholder={tr('દા.ત. પ્રકરણ ૧: બળ અને ગતિ', 'e.g. Chapter 1: Force & Motion')}
+                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 uppercase mb-1">
+                      {tr('ક્રમ (Order)', 'Order')}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={chapterOrder}
+                      onChange={(e) => setChapterOrder(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all"
+                >
+                  {tr('પ્રકરણ ઉમેરો', 'Add Chapter')}
+                </button>
+              </form>
+            </div>
           </div>
 
-          {/* Subjects List with Edit & Delete */}
+          {/* Subjects List with Chapters, Edit & Delete */}
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
             <h3 className="font-bold text-base text-white flex items-center space-x-2">
               <BookOpen className="w-5 h-5 text-blue-400" />
-              <span>{tr('વર્તમાન વિષયો (સંપાદિત કરો અને કાઢી નાખો)', 'Current Subjects (Edit & Delete)')}</span>
+              <span>{tr('વર્તમાન વિષયો અને પ્રકરણો', 'Current Subjects & Chapters')}</span>
             </h3>
 
             <div className="space-y-3">
@@ -1034,36 +1128,53 @@ export const AdminDashboardPage: React.FC = () => {
                 </p>
               ) : (
                 subjects.map((s) => (
-                  <div key={s.id} className="p-4 bg-slate-800/60 border border-slate-700/70 rounded-2xl flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                        <span>{trSubject(s)}</span>
-                        <span className="text-[10px] px-2 py-0.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded font-semibold">
-                          {s.code}
-                        </span>
-                      </h4>
-                      <p className="text-xs text-slate-400 mt-1">
-                        📚 {tr('ધોરણ: ', 'Standard: ')}
-                        <span className="font-semibold text-slate-200">{getStandardLabel(s.standard || 'Standard 8')}</span>
-                      </p>
+                  <div key={s.id} className="p-4 bg-slate-800/60 border border-slate-700/70 rounded-2xl space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-sm text-white flex items-center space-x-2">
+                          <span>{trSubject(s)}</span>
+                          <span className="text-[10px] px-2 py-0.5 bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded font-semibold">
+                            {s.code}
+                          </span>
+                        </h4>
+                        <p className="text-xs text-slate-400 mt-1">
+                          📚 {tr('ધોરણ: ', 'Standard: ')}
+                          <span className="font-semibold text-slate-200">{getStandardLabel(s.standard || 'Standard 8')}</span>
+                          <span className="mx-2">•</span>
+                          <span>{(s.chapters || []).length} {tr('પ્રકરણો', 'Chapters')}</span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <button
+                          onClick={() => setEditingSubject(s)}
+                          className="p-2 bg-slate-700 hover:bg-slate-600 text-purple-300 rounded-xl transition-all"
+                          title={tr('વિષય સંપાદિત કરો', 'Edit Subject')}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteSubject(s.id, trSubject(s))}
+                          className="p-2 bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 rounded-xl transition-all"
+                          title={tr('વિષય કાઢી નાખો', 'Delete Subject')}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={() => setEditingSubject(s)}
-                        className="p-2 bg-slate-700 hover:bg-slate-600 text-purple-300 rounded-xl transition-all"
-                        title={tr('વિષય સંપાદિત કરો', 'Edit Subject')}
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteSubject(s.id, trSubject(s))}
-                        className="p-2 bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 rounded-xl transition-all"
-                        title={tr('વિષય કાઢી નાખો', 'Delete Subject')}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {s.chapters && s.chapters.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-700/50">
+                        {s.chapters.map((ch: any) => (
+                          <span
+                            key={ch.id}
+                            className="text-[11px] px-2.5 py-0.5 rounded-lg bg-slate-900/80 text-slate-300 border border-slate-700"
+                          >
+                            {ch.order}. {trItem(ch.nameGu, ch.name)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))
               )}
