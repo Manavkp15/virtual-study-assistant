@@ -120,8 +120,6 @@ export const getStudentHomeworks = async (req: AuthenticatedRequest, res: Respon
         totalQuestions: hw.questions.length,
         questions: hw.questions,
         allowResubmission: hw.allowResubmission,
-        hasPdf: Boolean(hw.pdfFilePath),
-        originalFileName: hw.originalFileName || null,
         status: calculatedStatus,
         submission: submission ? {
           id: submission.id,
@@ -314,36 +312,6 @@ export const getHomeworkById = async (req: AuthenticatedRequest, res: Response) 
   } catch (error: any) {
     console.error('getHomeworkById error:', error);
     res.status(500).json({ error: 'Failed to load homework details' });
-  }
-};
-
-/**
- * Stream/Download the PDF attached by the teacher to a homework assignment
- */
-export const streamHomeworkPdf = async (req: AuthenticatedRequest, res: Response) => {
-  try {
-    const { id } = req.params;
-    const homework = await prisma.homework.findUnique({
-      where: { id },
-      select: { id: true, pdfFilePath: true, originalFileName: true }
-    });
-
-    if (!homework || !homework.pdfFilePath) {
-      return res.status(404).json({ error: 'No PDF attached to this homework assignment' });
-    }
-
-    const filePath = await ensureFileOnDisk(homework.pdfFilePath, HOMEWORK_UPLOAD_DIR);
-    if (!filePath || !fs.existsSync(filePath)) {
-      return res.status(404).json({ error: 'PDF file not found on server' });
-    }
-
-    const safeName = (homework.originalFileName || 'homework.pdf').replace(/["\r\n]/g, '_');
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${safeName}"`);
-    fs.createReadStream(filePath).pipe(res);
-  } catch (error: any) {
-    console.error('streamHomeworkPdf error:', error);
-    res.status(500).json({ error: 'Failed to stream homework PDF' });
   }
 };
 
@@ -872,25 +840,8 @@ export const createHomework = async (req: AuthenticatedRequest, res: Response) =
       return res.status(400).json({ error: 'Title, Subject, and Due Date are required.' });
     }
 
-    // Parse questions array (handles both JSON and multipart/form-data string)
-    let rawQuestions = questions;
-    if (typeof rawQuestions === 'string') {
-      try {
-        rawQuestions = JSON.parse(rawQuestions);
-      } catch {
-        rawQuestions = [];
-      }
-    }
-    const questionsList: any[] = Array.isArray(rawQuestions) ? rawQuestions : [];
-
-    // Handle optional attached PDF file from teacher
-    let pdfFilePath: string | null = null;
-    let originalFileName: string | null = null;
-    if (req.file) {
-      await persistFile(req.file.path, req.file.filename, req.file.mimetype, req.file.originalname);
-      pdfFilePath = req.file.filename;
-      originalFileName = req.file.originalname;
-    }
+    // Parse questions array
+    const questionsList: any[] = Array.isArray(questions) ? questions : [];
 
     // Calculate total marks from questions or default
     let calculatedMaxMarks = Number(maxMarks) || 0;
@@ -898,9 +849,6 @@ export const createHomework = async (req: AuthenticatedRequest, res: Response) =
       const sumQMarks = questionsList.reduce((acc, q) => acc + (Number(q.maxMarks) || 0), 0);
       if (sumQMarks > 0) calculatedMaxMarks = sumQMarks;
     }
-
-    const parsedAllowResubmission =
-      allowResubmission !== false && allowResubmission !== 'false';
 
     const homework = await prisma.homework.create({
       data: {
@@ -918,9 +866,7 @@ export const createHomework = async (req: AuthenticatedRequest, res: Response) =
         dueDate: new Date(dueDate),
         maxMarks: calculatedMaxMarks > 0 ? calculatedMaxMarks : 10.0,
         totalQuestions: questionsList.length,
-        allowResubmission: parsedAllowResubmission,
-        pdfFilePath,
-        originalFileName,
+        allowResubmission: allowResubmission !== false,
         questions: {
           create: questionsList.map((q, index) => ({
             questionNumber: Number(q.questionNumber) || index + 1,
@@ -1020,48 +966,17 @@ export const updateHomework = async (req: AuthenticatedRequest, res: Response) =
       }
     }
 
-    let rawQuestions = questions;
-    if (typeof rawQuestions === 'string') {
-      try {
-        rawQuestions = JSON.parse(rawQuestions);
-      } catch {
-        rawQuestions = [];
-      }
-    }
-    const questionsList: any[] = Array.isArray(rawQuestions) ? rawQuestions : [];
+    const questionsList: any[] = Array.isArray(questions) ? questions : [];
     let calculatedMaxMarks = Number(maxMarks) || existing.maxMarks;
     if (questionsList.length > 0) {
       const sumQMarks = questionsList.reduce((acc, q) => acc + (Number(q.maxMarks) || 0), 0);
       if (sumQMarks > 0) calculatedMaxMarks = sumQMarks;
     }
 
-    // Handle optional attached PDF update/removal
-    let updatedPdfPath = existing.pdfFilePath;
-    let updatedOriginalFileName = existing.originalFileName;
-    if (req.file) {
-      if (existing.pdfFilePath) {
-        await deletePersistedFile(existing.pdfFilePath, HOMEWORK_UPLOAD_DIR);
-      }
-      await persistFile(req.file.path, req.file.filename, req.file.mimetype, req.file.originalname);
-      updatedPdfPath = req.file.filename;
-      updatedOriginalFileName = req.file.originalname;
-    } else if (req.body.removePdf === 'true' || req.body.removePdf === true) {
-      if (existing.pdfFilePath) {
-        await deletePersistedFile(existing.pdfFilePath, HOMEWORK_UPLOAD_DIR);
-      }
-      updatedPdfPath = null;
-      updatedOriginalFileName = null;
-    }
-
     // Recreate questions if provided
     if (questionsList.length > 0) {
       await prisma.homeworkQuestion.deleteMany({ where: { homeworkId: id } });
     }
-
-    const parsedAllowResubmission =
-      allowResubmission !== undefined
-        ? allowResubmission !== false && allowResubmission !== 'false'
-        : existing.allowResubmission;
 
     const updated = await prisma.homework.update({
       where: { id },
@@ -1079,9 +994,7 @@ export const updateHomework = async (req: AuthenticatedRequest, res: Response) =
         dueDate: dueDate ? new Date(dueDate) : existing.dueDate,
         maxMarks: calculatedMaxMarks,
         totalQuestions: questionsList.length > 0 ? questionsList.length : existing.totalQuestions,
-        allowResubmission: parsedAllowResubmission,
-        pdfFilePath: updatedPdfPath,
-        originalFileName: updatedOriginalFileName,
+        allowResubmission: allowResubmission !== undefined ? allowResubmission : existing.allowResubmission,
         questions: questionsList.length > 0 ? {
           create: questionsList.map((q, idx) => ({
             questionNumber: Number(q.questionNumber) || idx + 1,

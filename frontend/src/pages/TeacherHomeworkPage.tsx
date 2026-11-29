@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { useTranslation } from 'react-i18next';
 import { tr, trSubject, trItem } from '../utils/tr';
@@ -40,8 +40,7 @@ import {
   ChevronLeft,
   Sliders,
   HelpCircle,
-  Lock,
-  Upload
+  Lock
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -126,8 +125,6 @@ interface HomeworkAssignment {
   totalQuestions?: number;
   allowResubmission: boolean;
   assignedDate: string;
-  hasPdf?: boolean;
-  originalFileName?: string | null;
   questions?: any[];
 }
 
@@ -171,10 +168,6 @@ export const TeacherHomeworkPage: React.FC = () => {
   const [maxMarks, setMaxMarks] = useState('10');
   const [allowResubmission, setAllowResubmission] = useState(true);
   const [editingHomework, setEditingHomework] = useState<HomeworkAssignment | null>(null);
-  const [homeworkPdfFile, setHomeworkPdfFile] = useState<File | null>(null);
-  const [existingPdfName, setExistingPdfName] = useState<string | null>(null);
-  const [removeExistingPdf, setRemoveExistingPdf] = useState<boolean>(false);
-  const homeworkPdfInputRef = useRef<HTMLInputElement>(null);
 
   // Dynamic Questions State
   const [questions, setQuestions] = useState<QuestionFormItem[]>([
@@ -371,12 +364,6 @@ export const TeacherHomeworkPage: React.FC = () => {
     setMaxMarks('10');
     setAllowResubmission(true);
     setEditingHomework(null);
-    setHomeworkPdfFile(null);
-    setExistingPdfName(null);
-    setRemoveExistingPdf(false);
-    if (homeworkPdfInputRef.current) {
-      homeworkPdfInputRef.current.value = '';
-    }
     setQuestions([
       {
         questionNumber: 1,
@@ -465,45 +452,12 @@ export const TeacherHomeworkPage: React.FC = () => {
     };
 
     try {
-      if (homeworkPdfFile || removeExistingPdf) {
-        const formData = new FormData();
-        formData.append('title', title);
-        if (titleGu) formData.append('titleGu', titleGu);
-        if (instructions) formData.append('instructions', instructions);
-        if (instructionsGu) formData.append('instructionsGu', instructionsGu);
-        formData.append('subjectId', subjectId);
-        if (chapterId) formData.append('chapterId', chapterId);
-        if (topicId) formData.append('topicId', topicId);
-        formData.append('standard', standard);
-        formData.append('division', division);
-        formData.append('language', language);
-        formData.append('dueDate', dueDate);
-        formData.append('maxMarks', String(Number(maxMarks) || 10));
-        formData.append('allowResubmission', String(allowResubmission));
-        formData.append('questions', JSON.stringify([]));
-        if (homeworkPdfFile) {
-          formData.append('file', homeworkPdfFile);
-        }
-        if (removeExistingPdf) {
-          formData.append('removePdf', 'true');
-        }
-
-        const config = { headers: { 'Content-Type': 'multipart/form-data' } };
-        if (editingHomework) {
-          await api.put(`/homework/${editingHomework.id}`, formData, config);
-          setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક અપડેટ થયું!', 'Homework updated successfully!'));
-        } else {
-          await api.post('/homework', formData, config);
-          setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક તૈયાર થયું!', 'Homework created successfully!'));
-        }
+      if (editingHomework) {
+        await api.put(`/homework/${editingHomework.id}`, payload);
+        setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક અપડેટ થયું!', 'Homework updated successfully!'));
       } else {
-        if (editingHomework) {
-          await api.put(`/homework/${editingHomework.id}`, payload);
-          setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક અપડેટ થયું!', 'Homework updated successfully!'));
-        } else {
-          await api.post('/homework', payload);
-          setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક તૈયાર થયું!', 'Homework created successfully!'));
-        }
+        await api.post('/homework', payload);
+        setSuccessMsg(tr('ગૃહકાર્ય સફળતાપૂર્વક તૈયાર થયું!', 'Homework created successfully!'));
       }
 
       resetForm();
@@ -924,23 +878,10 @@ export const TeacherHomeworkPage: React.FC = () => {
                     <span>Due Date:</span>
                     <span className="font-semibold text-slate-200">{formatDate(hw.dueDate)}</span>
                   </div>
-                  {(hw.hasPdf || hw.originalFileName) && (
-                    <div className="flex items-center justify-between bg-blue-500/10 border border-blue-500/20 rounded-xl px-3 py-2">
-                      <span className="text-[11px] font-semibold text-blue-300 truncate max-w-[160px] flex items-center space-x-1.5">
-                        <FileText className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{hw.originalFileName || 'Homework.pdf'}</span>
-                      </span>
-                      <a
-                        href={`/api/homework/${hw.id}/pdf?token=${localStorage.getItem('vsa_token') || ''}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] font-bold text-blue-400 hover:text-blue-300 flex items-center space-x-1 shrink-0"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>{tr('જુઓ', 'View PDF')}</span>
-                      </a>
-                    </div>
-                  )}
+                  <div className="flex justify-between">
+                    <span>Questions:</span>
+                    <span className="font-semibold text-blue-400">{hw.totalQuestions || hw.questions?.length || 1} Questions</span>
+                  </div>
 
                   <div className="flex items-center space-x-2 pt-2">
                     <button
@@ -957,9 +898,6 @@ export const TeacherHomeworkPage: React.FC = () => {
                         setDivision(hw.division || 'ALL');
                         setDueDate(hw.dueDate ? new Date(hw.dueDate).toISOString().split('T')[0] : '');
                         setMaxMarks(String(hw.maxMarks));
-                        setHomeworkPdfFile(null);
-                        setExistingPdfName(hw.originalFileName || null);
-                        setRemoveExistingPdf(false);
                         setActiveTab('CREATE');
                       }}
                       className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-xs flex items-center justify-center space-x-1.5 transition-colors"
@@ -1133,84 +1071,6 @@ export const TeacherHomeworkPage: React.FC = () => {
                   className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-xs text-emerald-400 font-bold focus:outline-none focus:border-blue-500"
                 />
               </div>
-            </div>
-
-            {/* Add PDF Attachment Section */}
-            <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-slate-300 flex items-center space-x-2">
-                    <FileText className="w-4 h-4 text-blue-400" />
-                    <span>{tr('હોમવર્ક PDF જોડો (વૈકલ્પિક)', 'Homework PDF Attachment (Optional)')}</span>
-                  </label>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {tr('વિદ્યાર્થીઓ માટે વર્કશીટ અથવા પ્રશ્નપત્રની PDF ફાઇલ અપલોડ કરો.', 'Upload a worksheet or question paper PDF for students to view and download.')}
-                  </p>
-                </div>
-
-                <div>
-                  <input
-                    ref={homeworkPdfInputRef}
-                    type="file"
-                    accept=".pdf,application/pdf"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-                          setErrorMsg(tr('ફક્ત PDF (.pdf) ફાઇલ જ અપલોડ કરી શકાય છે.', 'Only PDF (.pdf) files are allowed.'));
-                          return;
-                        }
-                        setHomeworkPdfFile(file);
-                        setRemoveExistingPdf(false);
-                        setErrorMsg('');
-                      }
-                    }}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => homeworkPdfInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center space-x-2 shadow-md shadow-indigo-600/30 transition-all"
-                  >
-                    <Upload className="w-4 h-4" />
-                    <span>{homeworkPdfFile || (existingPdfName && !removeExistingPdf) ? tr('PDF બદલો', 'Change PDF') : tr('PDF ઉમેરો (Add PDF)', 'Add PDF')}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Selected or Existing PDF Preview Chip */}
-              {(homeworkPdfFile || (existingPdfName && !removeExistingPdf)) && (
-                <div className="flex items-center justify-between bg-blue-500/10 border border-blue-500/30 rounded-xl px-3.5 py-2.5">
-                  <div className="flex items-center space-x-2.5 min-w-0">
-                    <FileText className="w-4 h-4 text-blue-400 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-blue-200 truncate">
-                        {homeworkPdfFile ? homeworkPdfFile.name : existingPdfName}
-                      </p>
-                      {homeworkPdfFile && (
-                        <p className="text-[10px] text-slate-400">
-                          {(homeworkPdfFile.size / 1024).toFixed(1)} KB • PDF
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (homeworkPdfFile) {
-                        setHomeworkPdfFile(null);
-                        if (homeworkPdfInputRef.current) homeworkPdfInputRef.current.value = '';
-                      } else {
-                        setRemoveExistingPdf(true);
-                      }
-                    }}
-                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-colors shrink-0"
-                    title={tr('PDF દૂર કરો', 'Remove PDF')}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
             </div>
 
             <div className="pt-4 flex justify-end space-x-3">
