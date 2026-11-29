@@ -66,8 +66,6 @@ interface HomeworkItem {
   totalQuestions: number;
   questions?: QuestionItem[];
   allowResubmission: boolean;
-  hasPdf?: boolean;
-  originalFileName?: string | null;
   status: 'PENDING' | 'SUBMITTED' | 'LATE' | 'CHECKED';
   submission?: {
     id: string;
@@ -469,24 +467,6 @@ export const HomeworkPage: React.FC = () => {
                         : `${hw.maxMarks} Marks`}
                     </span>
                   </div>
-
-                  {(hw.hasPdf || hw.originalFileName) && (
-                    <div className="flex items-center justify-between bg-indigo-500/10 border border-indigo-500/25 rounded-xl px-3 py-2">
-                      <span className="text-[11px] font-semibold text-indigo-300 truncate flex items-center space-x-1.5 mr-2">
-                        <FileText className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{hw.originalFileName || 'Homework.pdf'}</span>
-                      </span>
-                      <a
-                        href={`/api/homework/${hw.id}/pdf?token=${localStorage.getItem('vsa_token') || ''}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center space-x-1 shrink-0"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>{tr('PDF જુઓ', 'View PDF')}</span>
-                      </a>
-                    </div>
-                  )}
 
                   {/* Action Buttons */}
                   <div className="flex items-center space-x-2 pt-2">
