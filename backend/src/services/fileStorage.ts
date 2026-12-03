@@ -376,6 +376,11 @@ export async function persistFile(
 ): Promise<void> {
   try {
     if (!fs.existsSync(filePath)) return;
+    const stats = fs.statSync(filePath);
+    if (stats.size > 20 * 1024 * 1024) {
+      console.warn(`[FileStorage] Skipping DB blob persistence for large file ${filename} (${(stats.size / (1024 * 1024)).toFixed(1)} MB)`);
+      return;
+    }
     const fileBuffer = fs.readFileSync(filePath);
     await (prisma as any).storedFile.upsert({
       where: { filename },

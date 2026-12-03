@@ -237,6 +237,7 @@ export const HomeworkPage: React.FC = () => {
       setUploadProgress(45);
       const res = await api.post(`/homework/${uploadModalHomework.id}/submit`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000,
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total) {
             const pct = Math.round((progressEvent.loaded * 80) / progressEvent.total);

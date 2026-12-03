@@ -478,7 +478,6 @@ export const submitStudentHomework = async (req: AuthenticatedRequest, res: Resp
 
     // Save individual uploaded pages
     const filePathsOnDisk: string[] = [];
-    await persistFile(primaryFile.path, primaryFile.filename, primaryFile.mimetype, primaryFile.originalname);
     for (let i = 0; i < uploadedFiles.length; i++) {
       const f = uploadedFiles[i];
       const pagePath = path.join(HOMEWORK_UPLOAD_DIR, f.filename);
@@ -495,167 +494,175 @@ export const submitStudentHomework = async (req: AuthenticatedRequest, res: Resp
       });
     }
 
-    // ========================================================================
-    // AI CHECKING PIPELINE
-    // ========================================================================
-    try {
-      // 1. OCR / Vision Processing
-      const ocrResult = await processSubmissionFiles(filePathsOnDisk, homework.language || 'en');
-
-      // Update OCR text in pages
-      for (const page of ocrResult.pages) {
-        await prisma.submissionPage.updateMany({
-          where: {
-            submissionId: submission.id,
-            pageNumber: page.pageNumber
-          },
-          data: {
-            ocrText: page.rawText
-          }
-        });
-      }
-
-      // 2. Format Questions for Grading Engine
-      const questionsForGrading: QuestionInput[] = (homework.questions || []).map(q => {
-        let parsedRubric = null;
-        let parsedKeywords = null;
-        let parsedAlternatives = null;
-
-        try {
-          if (q.rubricJson) parsedRubric = JSON.parse(q.rubricJson);
-          if (q.keywordsJson) parsedKeywords = JSON.parse(q.keywordsJson);
-          if (q.alternativeAnswers) parsedAlternatives = JSON.parse(q.alternativeAnswers);
-        } catch (e) {
-          // ignore
-        }
-
-        return {
-          id: q.id,
-          questionNumber: q.questionNumber,
-          questionText: q.questionText,
-          questionTextGu: q.questionTextGu,
-          maxMarks: q.maxMarks,
-          modelAnswer: q.modelAnswer,
-          modelAnswerGu: q.modelAnswerGu,
-          alternativeAnswers: parsedAlternatives,
-          rubric: parsedRubric,
-          keywords: parsedKeywords
-        };
-      });
-
-      // If no questions defined yet, generate a default question from homework instructions
-      if (questionsForGrading.length === 0) {
-        questionsForGrading.push({
-          questionNumber: 1,
-          questionText: homework.title,
-          maxMarks: homework.maxMarks || 10,
-          modelAnswer: homework.instructions || 'Model answer based on curriculum requirements.',
-          rubric: [
-            { criterion: 'Core conceptual clarity and complete answer', marks: homework.maxMarks || 10 }
-          ]
-        });
-      }
-
-      // 3. Evaluate Homework with Grading Engine
-      const evaluation = await evaluateHomeworkSubmission(
-        questionsForGrading,
-        ocrResult,
-        homework.language || 'en'
-      );
-
-      // 4. Save per-question evaluations to Database
-      for (const qRes of evaluation.questions) {
-        const matchedQuestion = homework.questions.find(q => q.questionNumber === qRes.questionNumber);
-
-        await prisma.questionEvaluation.create({
-          data: {
-            submissionId: submission.id,
-            questionId: matchedQuestion?.id || null,
-            questionNumber: qRes.questionNumber,
-            studentAnswerText: qRes.studentAnswerText,
-            aiMarks: qRes.aiMarks,
-            teacherMarks: null,
-            maxMarks: qRes.maxMarks,
-            status: qRes.status,
-            confidenceScore: qRes.confidenceScore,
-            confidenceLevel: qRes.confidenceLevel,
-            needsTeacherReview: qRes.needsTeacherReview,
-            rubricBreakdownJson: JSON.stringify(qRes.rubricBreakdown),
-            missingPointsJson: JSON.stringify(qRes.missingPoints),
-            incorrectStatementsJson: JSON.stringify(qRes.incorrectStatements),
-            aiFeedback: qRes.aiFeedback
-          }
-        });
-      }
-
-      // 5. Update submission with AI results
-      // AI result does NOT immediately become final - status is 'PENDING_TEACHER_REVIEW'
-      submission = await prisma.homeworkSubmission.update({
-        where: { id: submission.id },
-        data: {
-          aiScore: evaluation.aiScore,
-          aiFeedback: evaluation.overallFeedback,
-          aiConfidence: evaluation.aiConfidence,
-          reviewStatus: 'PENDING_TEACHER_REVIEW',
-          status: newStatus
-        },
-        include: {
-          pages: { orderBy: { pageNumber: 'asc' } },
-          evaluations: { orderBy: { questionNumber: 'asc' } }
-        }
-      });
-
-      // 6. Log AI evaluation to Audit Log
-      await prisma.homeworkAuditLog.create({
-        data: {
-          submissionId: submission.id,
-          action: 'AI_EVALUATED',
-          actorName: 'AI Homework Checker',
-          actorRole: 'SYSTEM',
-          newData: JSON.stringify({
-            aiScore: evaluation.aiScore,
-            maxScore: evaluation.maxScore,
-            confidence: evaluation.aiConfidence,
-            totalQuestions: evaluation.totalQuestions
-          }),
-          notes: 'Automated handwriting extraction & rubric checking complete.'
-        }
-      });
-
-      // 7. Notify Teacher about new submission and AI check
-      await prisma.notification.create({
-        data: {
-          userId: homework.teacherId,
-          title: 'New Homework Submission Ready for Review',
-          titleGu: 'નવું ગૃહકાર્ય સબમિશન ચકાસણી માટે તૈયાર',
-          message: `${req.user?.name || 'A student'} submitted homework for "${homework.title}". AI preliminary score: ${evaluation.aiScore}/${evaluation.maxScore} (${evaluation.aiConfidence} Confidence).`,
-          messageGu: `${req.user?.name || 'વિદ્યાર્થી'} દ્વારા "${homework.titleGu || homework.title}" માટે ગૃહકાર્ય સબમિટ કર્યું. AI ગુણ: ${evaluation.aiScore}/${evaluation.maxScore}.`,
-          type: 'HOMEWORK'
-        }
-      });
-    } catch (aiErr: any) {
-      console.warn('[AI Checking Error] Fallback to pending manual review:', aiErr.message);
-      await prisma.homeworkSubmission.update({
-        where: { id: submission.id },
-        data: { reviewStatus: 'PENDING_TEACHER_REVIEW' }
-      });
-    }
-
     // Confirmation notification to Student
     await prisma.notification.create({
       data: {
         userId: studentId,
         title: 'Your homework has been submitted successfully.',
         titleGu: 'તમારું ગૃહકાર્ય સફળતાપૂર્વક સબમિટ થયું છે.',
-        message: `Your homework for "${homework.title}" was submitted. AI checking is complete and pending teacher review.`,
-        messageGu: `"${homework.titleGu || homework.title}" માટેનું તમારું ગૃહકાર્ય સબમિટ થયું છે. AI ચકાસણી પૂર્ણ થઈ છે અને શિક્ષકની મંજૂરી માટે પેન્ડિંગ છે.`,
+        message: `Your homework for "${homework.title}" was submitted and is pending review.`,
+        messageGu: `"${homework.titleGu || homework.title}" માટેનું તમારું ગૃહકાર્ય સફળતાપૂર્વક સબમિટ થયું છે.`,
         type: 'HOMEWORK'
+      }
+    });
+
+    // Return submission with pages immediately so large PDFs/images never time out
+    const savedSubmission = await prisma.homeworkSubmission.findUnique({
+      where: { id: submission.id },
+      include: {
+        pages: { orderBy: { pageNumber: 'asc' } },
+        evaluations: { orderBy: { questionNumber: 'asc' } }
       }
     });
 
     res.status(200).json({
       message: 'Your homework has been submitted successfully.',
-      submission
+      submission: savedSubmission || submission
+    });
+
+    // ========================================================================
+    // ASYNC AI CHECKING PIPELINE (Runs in background after HTTP response)
+    // ========================================================================
+    const submissionIdForAi = submission.id;
+    const studentNameForAi = req.user?.name || 'A student';
+    setImmediate(async () => {
+      try {
+        // 1. OCR / Vision Processing
+        const ocrResult = await processSubmissionFiles(filePathsOnDisk, homework.language || 'en');
+
+        // Update OCR text in pages
+        for (const page of ocrResult.pages) {
+          await prisma.submissionPage.updateMany({
+            where: {
+              submissionId: submissionIdForAi,
+              pageNumber: page.pageNumber
+            },
+            data: {
+              ocrText: page.rawText
+            }
+          });
+        }
+
+        // 2. Format Questions for Grading Engine
+        const questionsForGrading: QuestionInput[] = (homework.questions || []).map(q => {
+          let parsedRubric = null;
+          let parsedKeywords = null;
+          let parsedAlternatives = null;
+
+          try {
+            if (q.rubricJson) parsedRubric = JSON.parse(q.rubricJson);
+            if (q.keywordsJson) parsedKeywords = JSON.parse(q.keywordsJson);
+            if (q.alternativeAnswers) parsedAlternatives = JSON.parse(q.alternativeAnswers);
+          } catch {
+            // ignore
+          }
+
+          return {
+            id: q.id,
+            questionNumber: q.questionNumber,
+            questionText: q.questionText,
+            questionTextGu: q.questionTextGu,
+            maxMarks: q.maxMarks,
+            modelAnswer: q.modelAnswer,
+            modelAnswerGu: q.modelAnswerGu,
+            alternativeAnswers: parsedAlternatives,
+            rubric: parsedRubric,
+            keywords: parsedKeywords
+          };
+        });
+
+        // If no questions defined yet, generate a default question from homework instructions
+        if (questionsForGrading.length === 0) {
+          questionsForGrading.push({
+            questionNumber: 1,
+            questionText: homework.title,
+            maxMarks: homework.maxMarks || 10,
+            modelAnswer: homework.instructions || 'Model answer based on curriculum requirements.',
+            rubric: [
+              { criterion: 'Core conceptual clarity and complete answer', marks: homework.maxMarks || 10 }
+            ]
+          });
+        }
+
+        // 3. Evaluate Homework with Grading Engine
+        const evaluation = await evaluateHomeworkSubmission(
+          questionsForGrading,
+          ocrResult,
+          homework.language || 'en'
+        );
+
+        // 4. Save per-question evaluations to Database
+        for (const qRes of evaluation.questions) {
+          const matchedQuestion = homework.questions.find(q => q.questionNumber === qRes.questionNumber);
+
+          await prisma.questionEvaluation.create({
+            data: {
+              submissionId: submissionIdForAi,
+              questionId: matchedQuestion?.id || null,
+              questionNumber: qRes.questionNumber,
+              studentAnswerText: qRes.studentAnswerText,
+              aiMarks: qRes.aiMarks,
+              teacherMarks: null,
+              maxMarks: qRes.maxMarks,
+              status: qRes.status,
+              confidenceScore: qRes.confidenceScore,
+              confidenceLevel: qRes.confidenceLevel,
+              needsTeacherReview: qRes.needsTeacherReview,
+              rubricBreakdownJson: JSON.stringify(qRes.rubricBreakdown),
+              missingPointsJson: JSON.stringify(qRes.missingPoints),
+              incorrectStatementsJson: JSON.stringify(qRes.incorrectStatements),
+              aiFeedback: qRes.aiFeedback
+            }
+          });
+        }
+
+        // 5. Update submission with AI results
+        await prisma.homeworkSubmission.update({
+          where: { id: submissionIdForAi },
+          data: {
+            aiScore: evaluation.aiScore,
+            aiFeedback: evaluation.overallFeedback,
+            aiConfidence: evaluation.aiConfidence,
+            reviewStatus: 'PENDING_TEACHER_REVIEW',
+            status: newStatus
+          }
+        });
+
+        // 6. Log AI evaluation to Audit Log
+        await prisma.homeworkAuditLog.create({
+          data: {
+            submissionId: submissionIdForAi,
+            action: 'AI_EVALUATED',
+            actorName: 'AI Homework Checker',
+            actorRole: 'SYSTEM',
+            newData: JSON.stringify({
+              aiScore: evaluation.aiScore,
+              maxScore: evaluation.maxScore,
+              confidence: evaluation.aiConfidence,
+              totalQuestions: evaluation.totalQuestions
+            }),
+            notes: 'Automated handwriting extraction & rubric checking complete.'
+          }
+        });
+
+        // 7. Notify Teacher about new submission and AI check
+        await prisma.notification.create({
+          data: {
+            userId: homework.teacherId,
+            title: 'New Homework Submission Ready for Review',
+            titleGu: 'નવું ગૃહકાર્ય સબમિશન ચકાસણી માટે તૈયાર',
+            message: `${studentNameForAi} submitted homework for "${homework.title}". AI preliminary score: ${evaluation.aiScore}/${evaluation.maxScore} (${evaluation.aiConfidence} Confidence).`,
+            messageGu: `${studentNameForAi} દ્વારા "${homework.titleGu || homework.title}" માટે ગૃહકાર્ય સબમિટ કર્યું. AI ગુણ: ${evaluation.aiScore}/${evaluation.maxScore}.`,
+            type: 'HOMEWORK'
+          }
+        });
+      } catch (aiErr: any) {
+        console.warn('[AI Checking Error] Fallback to pending manual review:', aiErr.message);
+        await prisma.homeworkSubmission.update({
+          where: { id: submissionIdForAi },
+          data: { reviewStatus: 'PENDING_TEACHER_REVIEW' }
+        }).catch(() => {});
+      }
     });
   } catch (error: any) {
     console.error('submitStudentHomework error:', error);
