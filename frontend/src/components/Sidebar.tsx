@@ -35,7 +35,6 @@ import {
   Timer,
   CheckSquare,
   FileCheck,
-  BookA,
   FileQuestion,
   TrendingUp,
   PlusCircle
@@ -191,7 +190,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title: tr('શિક્ષણ સાધનો', 'Learning Tools', 'अध्ययन उपकरण'),
           items: [
             { name: tr('વિડિઓ લેક્ચર્સ', 'Video Lectures', 'वीडियो लेक्चर्स'), path: '/video-lectures', icon: Video },
-            { name: tr('AI શબ્દકોશ', 'AI Dictionary', 'एआई शब्दकोश'), path: '/student/ai-dictionary', icon: BookA },
             { name: tr('AI મદદગાર', 'AI Assistant', 'एआई अध्ययन सहायक'), path: '/ai-assistant', icon: Bot },
             { name: tr('પગલાંવાર સોલ્વર', 'Step-by-Step Solver', 'स्टेप-बाय-स्टेप सॉल्वर'), path: '/step-by-step-solver', icon: Sparkles },
             { name: tr('PDF વૉઇસ રીડર & TTS', 'PDF Voice Reader & TTS', 'PDF वॉइस रीडर और TTS'), path: '/text-to-speech', icon: Headphones },

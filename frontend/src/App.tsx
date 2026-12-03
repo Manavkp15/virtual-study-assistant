@@ -28,7 +28,6 @@ import { TeacherVideoLecturesPage } from './pages/TeacherVideoLecturesPage';
 import { TextToSpeechPage } from './pages/TextToSpeechPage';
 import { PomodoroPage } from './pages/PomodoroPage';
 import { NcertKnowledgeBasePage } from './pages/NcertKnowledgeBasePage';
-import { AiDictionaryPage } from './pages/AiDictionaryPage';
 import { ParentDashboardPage } from './pages/ParentDashboardPage';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext';
 import { PomodoroMiniWidget } from './components/PomodoroMiniWidget';
@@ -289,9 +288,6 @@ export const App: React.FC = () => {
                 <Route path="/ncert-knowledge" element={<NcertKnowledgeBasePage />} />
                 <Route path="/ncert-database" element={<NcertKnowledgeBasePage />} />
                 <Route path="/ncert" element={<NcertKnowledgeBasePage />} />
-                <Route path="/student/ai-dictionary" element={<AiDictionaryPage />} />
-                <Route path="/ai-dictionary" element={<AiDictionaryPage />} />
-                <Route path="/dictionary" element={<AiDictionaryPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
 
                 <Route path="*" element={<IndexRedirect />} />
