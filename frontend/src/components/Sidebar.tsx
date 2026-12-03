@@ -178,7 +178,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { name: tr('ડેશબોર્ડ', 'Dashboard', 'डैशबोर्ड'), path: '/dashboard', icon: LayoutDashboard },
 
             { name: tr('NCERT પ્રમાણિત જ્ઞાનકોશ', 'NCERT Knowledge Base', 'एनसीईआरटी ज्ञानकोश'), path: '/ncert-knowledge', icon: BookCheck },
-            { name: tr('FLN પાયો (ધોરણ 6-8)', 'FLN Foundation', 'FLN फाउंडेशन'), path: '/fln', icon: Sparkles },
             { name: tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री'), path: '/study-materials', icon: Library },
             { name: tr('પરીક્ષાઓ / ટેસ્ટ', 'Tests / Exams', 'परीक्षाएं और अभ्यास'), path: '/tests', icon: FileCheck2 },
             { name: tr('ગૃહકાર્ય', 'Homework', 'गृहकार्य'), path: '/homework', icon: FileText },
