@@ -343,6 +343,15 @@ export const submitTest = async (req: AuthenticatedRequest, res: Response) => {
         });
         updatedTotalPoints = prof?.points;
       }
+      await prisma.pointHistory.create({
+        data: {
+          studentId: userId,
+          points: examPointsEarned,
+          reason: `Exam Score ${percentage}% — ${test.title}`,
+          reasonGu: `પરીક્ષા સ્કોર ${percentage}% — ${test.titleGu || test.title}`,
+          type: 'EXAM_SCORE',
+        },
+      });
     }
 
     res.json({

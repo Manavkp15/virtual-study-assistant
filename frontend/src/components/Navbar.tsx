@@ -103,6 +103,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (path.startsWith('/study-materials') || path.startsWith('/teacher/materials')) {
       return tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री');
     }
+    if (path.startsWith('/point-history')) {
+      return tr('પોઈન્ટ ઇતિહાસ', 'Point History', 'अंक इतिहास');
+    }
     if (path.startsWith('/teacher/fln')) {
       return tr('FLN વિદ્યાર્થી માર્ક્સ', 'FLN Student Marks', 'FLN विद्यार्थी अंक');
     }
@@ -291,12 +294,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               <Flame className="w-3.5 h-3.5 fill-amber-400" />
               <span>{user?.profile?.streakCount || 1} {t('streak')}</span>
             </div>
-            <div
-              className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold text-xs shadow-sm"
-              title={tr('દૈનિક લોગિન પર +2 પોઈન્ટ્સ મળે છે', '+2 points awarded once per daily login', 'दैनिक लॉगिन पर +2 अंक मिलते हैं')}
+            <button
+              type="button"
+              onClick={() => navigate('/point-history')}
+              className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 font-bold text-xs shadow-sm transition-colors cursor-pointer"
+              title={tr('પોઈન્ટ ઇતિહાસ જુઓ', 'View Point History', 'अंक इतिहास देखें')}
             >
               <span>⭐ {user?.profile?.points ?? 0} {tr('પોઈન્ટ્સ', 'Pts', 'अंक')}</span>
-            </div>
+            </button>
           </div>
         )}
 

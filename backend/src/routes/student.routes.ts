@@ -7,7 +7,8 @@ import {
   getPredictions,
   getSubjectsList,
   getParentStudentOverview,
-  updateParentStudentSettings
+  updateParentStudentSettings,
+  getPointHistory
 } from '../controllers/studentController';
 import { authenticateToken } from '../middleware/auth';
 
@@ -21,5 +22,6 @@ router.get('/predictions', authenticateToken, getPredictions);
 router.get('/subjects', authenticateToken, getSubjectsList);
 router.get('/parent-overview', authenticateToken, getParentStudentOverview);
 router.put('/parent-settings', authenticateToken, updateParentStudentSettings);
+router.get('/point-history', authenticateToken, getPointHistory);
 
 export default router;

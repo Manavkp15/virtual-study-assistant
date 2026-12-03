@@ -5,6 +5,7 @@ import { useParentMode } from '../context/ParentModeContext';
 import { useTranslation } from 'react-i18next';
 import { tr } from '../utils/tr';
 import {
+  Award,
   LayoutDashboard,
   BookOpen,
   BookCheck,
@@ -185,6 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { name: tr('ભૂલ પુસ્તિકા', 'Mistake Book', 'मिस्टेक बुक'), path: '/mistake-book', icon: AlertTriangle },
             { name: tr('અભ્યાસ યોજના', 'Study Plan', 'अध्ययन योजना'), path: '/study-plan', icon: CalendarCheck },
             { name: tr('પ્રદર્શન / વિશ્લેષણ', 'Performance / Analytics', 'प्रदर्शन और विश्लेषण'), path: '/analytics', icon: BarChart3 },
+            { name: tr('પોઈન્ટ ઇતિહાસ', 'Point History', 'अंक इतिहास'), path: '/point-history', icon: Award },
           ]
         },
         {

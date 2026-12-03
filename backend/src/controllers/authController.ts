@@ -105,6 +105,14 @@ export const register = async (req: Request, res: Response) => {
             points: 2,
             lastActiveDate: new Date()
           }
+        } : undefined,
+        pointHistory: userRole === 'STUDENT' ? {
+          create: {
+            points: 2,
+            reason: 'Daily Login Bonus (+2 pts)',
+            reasonGu: 'દૈનિક લોગિન બોનસ (+2 પોઈન્ટ્સ)',
+            type: 'DAILY_LOGIN'
+          }
         } : undefined
       },
       select: {
@@ -256,6 +264,18 @@ export const login = async (req: Request, res: Response) => {
           lastActiveDate: now
         }
       });
+
+      if (pointsAwarded > 0) {
+        await prisma.pointHistory.create({
+          data: {
+            studentId: user.id,
+            points: pointsAwarded,
+            reason: 'Daily Login Bonus (+2 pts)',
+            reasonGu: 'દૈનિક લોગિન બોનસ (+2 પોઈન્ટ્સ)',
+            type: 'DAILY_LOGIN'
+          }
+        });
+      }
     }
 
     const token = jwt.sign(

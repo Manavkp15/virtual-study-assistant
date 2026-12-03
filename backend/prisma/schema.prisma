@@ -49,6 +49,18 @@ model User {
   savedWords           SavedWord[]             @relation("StudentSavedWords")
   dictionarySearches   DictionarySearch[]      @relation("StudentDictionarySearches")
   flnResults           FlnTestResult[]
+  pointHistory         PointHistory[]
+}
+
+model PointHistory {
+  id        String   @id @default(uuid())
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  points    Int
+  reason    String
+  reasonGu  String?
+  type      String   // DAILY_LOGIN | EXAM_SCORE
+  createdAt DateTime @default(now())
 }
 
 model FlnTestResult {

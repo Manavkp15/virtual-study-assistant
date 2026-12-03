@@ -404,3 +404,31 @@ export const updateParentStudentSettings = async (req: AuthenticatedRequest, res
     res.status(500).json({ error: 'Failed to update parent student settings' });
   }
 };
+
+export const getPointHistory = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const [profile, history] = await Promise.all([
+      prisma.studentProfile.findUnique({
+        where: { userId },
+        select: { points: true, streakCount: true },
+      }),
+      prisma.pointHistory.findMany({
+        where: { studentId: userId },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+    ]);
+
+    res.json({
+      totalPoints: profile?.points ?? 0,
+      streakCount: profile?.streakCount ?? 1,
+      history,
+    });
+  } catch (error) {
+    console.error('getPointHistory error:', error);
+    res.status(500).json({ error: 'Failed to fetch point history' });
+  }
+};
