@@ -221,15 +221,36 @@ export const TeacherTestResults: React.FC<TeacherTestResultsProps> = ({
     return 0;
   });
 
-  // Chart datasets derived from current filtered attempts
-  const studentChartData = processedAttempts.slice(0, 15).map(a => ({
-    name: a.studentName.length > 14 ? `${a.studentName.slice(0, 12)}…` : a.studentName,
-    fullName: a.studentName,
-    testTitle: trItem(a.testTitleGu, a.testTitle),
-    scorePct: a.percentage,
-    accuracyPct: a.accuracy,
-    scoreLabel: `${a.score}/${a.maxScore}`
-  }));
+  // Aggregate chart data per student from current filtered attempts
+  const studentMap = new Map<string, { fullName: string; totalPct: number; totalAcc: number; count: number; latestTest: string }>();
+  processedAttempts.forEach(a => {
+    const key = a.studentId || a.studentName;
+    const existing = studentMap.get(key);
+    if (existing) {
+      existing.totalPct += Number(a.percentage) || 0;
+      existing.totalAcc += Number(a.accuracy) || 0;
+      existing.count += 1;
+    } else {
+      studentMap.set(key, {
+        fullName: a.studentName,
+        totalPct: Number(a.percentage) || 0,
+        totalAcc: Number(a.accuracy) || 0,
+        count: 1,
+        latestTest: trItem(a.testTitleGu, a.testTitle)
+      });
+    }
+  });
+
+  const studentChartData = Array.from(studentMap.values())
+    .slice(0, 15)
+    .map(s => ({
+      name: s.fullName.length > 14 ? `${s.fullName.slice(0, 12)}…` : s.fullName,
+      fullName: s.fullName,
+      testTitle: s.count > 1 ? `${s.count} ${tr('ટેસ્ટ', 'Tests')}` : s.latestTest,
+      scorePct: Math.round((s.totalPct / s.count) * 10) / 10,
+      accuracyPct: Math.round((s.totalAcc / s.count) * 10) / 10,
+      testsCount: s.count
+    }));
 
   const bandDistributionData = [
     {
@@ -398,17 +419,18 @@ export const TeacherTestResults: React.FC<TeacherTestResultsProps> = ({
               </span>
             </div>
 
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={studentChartData} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
+            <div className="w-full min-w-0" style={{ height: 280 }}>
+              <ResponsiveContainer width="100%" height={280} minWidth={0}>
+                <BarChart data={studentChartData} margin={{ top: 12, right: 16, left: 4, bottom: 24 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
                   <XAxis
                     dataKey="name"
                     stroke="#94a3b8"
                     tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    interval={studentChartData.length <= 10 ? 0 : 'preserveStartEnd'}
                     angle={-15}
                     textAnchor="end"
-                    height={45}
+                    height={48}
                   />
                   <YAxis
                     domain={[0, 100]}
@@ -430,7 +452,7 @@ export const TeacherTestResults: React.FC<TeacherTestResultsProps> = ({
                     ]}
                     labelFormatter={(_, payload) => {
                       const item = payload?.[0]?.payload;
-                      return item ? `${item.fullName} — ${item.testTitle} (${item.scoreLabel})` : '';
+                      return item ? `${item.fullName} — ${item.testTitle}` : '';
                     }}
                   />
                   <Legend
@@ -458,8 +480,8 @@ export const TeacherTestResults: React.FC<TeacherTestResultsProps> = ({
               </p>
             </div>
 
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="w-full min-w-0" style={{ height: 220 }}>
+              <ResponsiveContainer width="100%" height={220} minWidth={0}>
                 <PieChart>
                   <Pie
                     data={bandDistributionData}
