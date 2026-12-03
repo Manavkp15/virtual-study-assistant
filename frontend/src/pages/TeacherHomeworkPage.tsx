@@ -1364,11 +1364,12 @@ export const TeacherHomeworkPage: React.FC = () => {
                   {(() => {
                     const currentPage = activeSubmissionDetails.pages?.find((p: any) => p.pageNumber === activePageNum) || activeSubmissionDetails.pages?.[0];
                     const isPdf = activeSubmissionDetails.pdfFilePath?.endsWith('.pdf');
+                    const tokenParam = `token=${encodeURIComponent(localStorage.getItem('vsa_token') || '')}`;
 
                     if (isPdf && (!currentPage || currentPage.imagePath?.endsWith('.pdf'))) {
                       return (
                         <iframe
-                          src={`/api/homework/submissions/${activeSubmissionDetails.id}/pdf`}
+                          src={`/api/homework/submissions/${activeSubmissionDetails.id}/pdf?${tokenParam}`}
                           title="Student Submission PDF"
                           className="w-full h-full rounded-xl border border-slate-800"
                         />
@@ -1376,8 +1377,8 @@ export const TeacherHomeworkPage: React.FC = () => {
                     }
 
                     const imgUrl = currentPage
-                      ? `/api/homework/submissions/${activeSubmissionDetails.id}/file/${currentPage.id}`
-                      : `/api/homework/submissions/${activeSubmissionDetails.id}/pdf`;
+                      ? `/api/homework/submissions/${activeSubmissionDetails.id}/file/${currentPage.id}?${tokenParam}`
+                      : `/api/homework/submissions/${activeSubmissionDetails.id}/pdf?${tokenParam}`;
 
                     return (
                       <img

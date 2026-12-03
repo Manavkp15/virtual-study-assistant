@@ -970,11 +970,12 @@ export const HomeworkPage: React.FC = () => {
                     {(() => {
                       const curr = detailedSubmission.pages.find((p: any) => p.pageNumber === activeResultPageNum) || detailedSubmission.pages[0];
                       const isPdf = curr?.imagePath?.endsWith('.pdf');
+                      const tokenParam = `token=${encodeURIComponent(localStorage.getItem('vsa_token') || '')}`;
 
                       if (isPdf) {
                         return (
                           <iframe
-                            src={`/api/homework/submissions/${detailedSubmission.id}/pdf`}
+                            src={`/api/homework/submissions/${detailedSubmission.id}/pdf?${tokenParam}`}
                             title="Submitted PDF"
                             className="w-full h-80 rounded-xl"
                           />
@@ -983,7 +984,7 @@ export const HomeworkPage: React.FC = () => {
 
                       return (
                         <img
-                          src={`/api/homework/submissions/${detailedSubmission.id}/file/${curr?.id}`}
+                          src={`/api/homework/submissions/${detailedSubmission.id}/file/${curr?.id}?${tokenParam}`}
                           alt={`Page ${activeResultPageNum}`}
                           className="max-h-80 object-contain rounded-xl"
                         />
