@@ -39,8 +39,11 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 
 const ProtectedLayout: React.FC = () => {
   const { user, token, loading } = useAuth();
-  const { mode } = usePomodoro();
-  const isBreak = mode === 'break' || mode === 'long_break';
+  const { mode, status } = usePomodoro();
+  const isBreak =
+    mode === 'break' ||
+    mode === 'long_break' ||
+    (mode === 'study' && (status === 'running' || status === 'paused'));
   
   // Desktop collapse state (persisted in localStorage)
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState<boolean>(() => {
