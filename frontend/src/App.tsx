@@ -29,6 +29,7 @@ import { TextToSpeechPage } from './pages/TextToSpeechPage';
 import { PomodoroPage } from './pages/PomodoroPage';
 import { NcertKnowledgeBasePage } from './pages/NcertKnowledgeBasePage';
 import { FlnPage } from './pages/FlnPage';
+import { TeacherFlnPage } from './pages/TeacherFlnPage';
 import { ParentDashboardPage } from './pages/ParentDashboardPage';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext';
 import { PomodoroMiniWidget } from './components/PomodoroMiniWidget';
@@ -254,6 +255,7 @@ export const App: React.FC = () => {
                 <Route path="/teacher/create-test" element={<RequireTeacher><AdminDashboardPage /></RequireTeacher>} />
                 <Route path="/teacher/test-results" element={<RequireTeacher><AdminDashboardPage /></RequireTeacher>} />
                 <Route path="/teacher/tests" element={<RequireTeacher><AdminDashboardPage /></RequireTeacher>} />
+                <Route path="/teacher/fln" element={<RequireTeacher><TeacherFlnPage /></RequireTeacher>} />
 
                 {/* Video Lecture Routes */}
                 <Route path="/video-lectures" element={<VideoLecturesPage />} />

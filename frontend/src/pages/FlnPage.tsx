@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import { FlnTestQuestion, generateFlnTest } from '../data/flnTestGenerator';
 
 const FLN_PDF_URL = '/fln/STD-6-To-8-FLN-Book.pdf';
@@ -81,6 +82,15 @@ export const FlnPage: React.FC = () => {
         totalQuestions: prev.totalQuestions + questions.length,
         lastScore: score,
       }));
+      api
+        .post('/fln/results', {
+          testNumber,
+          score,
+          total: questions.length,
+        })
+        .catch(() => {
+          // ignore network error; local stats are already saved
+        });
     } else {
       setQuestionIndex((prev) => prev + 1);
       setSelectedOption(null);

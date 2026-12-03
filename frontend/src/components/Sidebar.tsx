@@ -216,6 +216,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { name: tr('ટેસ્ટ બનાવો', 'Create Test', 'टेस्ट बनाएं'), path: '/teacher-dashboard?tab=create-test', icon: PlusCircle },
             { name: tr('ટેસ્ટ પરિણામો', 'Test Results', 'परीक्षा परिणाम'), path: '/teacher-dashboard?tab=test-results', icon: FileCheck2 },
             { name: tr('પ્રશ્ન બેંક', 'Question Bank', 'प्रश्न बैंक'), path: '/teacher-dashboard?tab=questions', icon: FileQuestion },
+            { name: tr('FLN વિદ્યાર્થી માર્ક્સ', 'FLN Student Marks', 'FLN विद्यार्थी अंक'), path: '/teacher/fln', icon: BookOpen },
             { name: tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री'), path: '/teacher/materials', icon: Library },
             { name: tr('ગૃહકાર્ય અને ચકાસણી', 'Homework & Checking', 'गृहकार्य और जाँच'), path: '/teacher/homework', icon: ClipboardCheck },
             { name: tr('વિદ્યાર્થી શંકાઓ', 'Student Doubts', 'विद्यार्थी संदेह'), path: '/mistake-book', icon: AlertTriangle },

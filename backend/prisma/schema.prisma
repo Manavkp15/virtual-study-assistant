@@ -48,6 +48,17 @@ model User {
   childMappings        ParentStudentMapping[]  @relation("ParentStudentMappings")
   savedWords           SavedWord[]             @relation("StudentSavedWords")
   dictionarySearches   DictionarySearch[]      @relation("StudentDictionarySearches")
+  flnResults           FlnTestResult[]
+}
+
+model FlnTestResult {
+  id          String   @id @default(uuid())
+  studentId   String
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  testNumber  Int
+  score       Int
+  total       Int      @default(10)
+  completedAt DateTime @default(now())
 }
 
 model StudentProfile {

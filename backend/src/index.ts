@@ -20,6 +20,7 @@ import ragRoutes from './routes/rag.routes';
 import remedialRoutes from './routes/remedial.routes';
 import speechRoutes from './routes/speech.routes';
 import aiDictionaryRoutes from './routes/aiDictionary.routes';
+import flnRoutes from './routes/fln.routes';
 
 dotenv.config();
 
@@ -56,6 +57,7 @@ app.use('/api/rag', ragRoutes);
 app.use('/api/remedial', remedialRoutes);
 app.use('/api/speech', speechRoutes);
 app.use('/api/ai-dictionary', aiDictionaryRoutes);
+app.use('/api/fln', flnRoutes);
 
 // Static uploads serving for videos (with range support handled natively by express.static)
 const candidateVideoDirs = [

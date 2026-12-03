@@ -103,6 +103,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (path.startsWith('/study-materials') || path.startsWith('/teacher/materials')) {
       return tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री');
     }
+    if (path.startsWith('/teacher/fln')) {
+      return tr('FLN વિદ્યાર્થી માર્ક્સ', 'FLN Student Marks', 'FLN विद्यार्थी अंक');
+    }
     if (path.startsWith('/fln')) {
       return tr('પાયાની સાક્ષરતા અને સંખ્યાજ્ઞાન (FLN)', 'Foundational Literacy and Numeracy (FLN)', 'बुनियादी साक्षरता और संख्याज्ञान (FLN)');
     }
