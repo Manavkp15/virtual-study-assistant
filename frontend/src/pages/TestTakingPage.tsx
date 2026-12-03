@@ -3,12 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { ActiveTest } from '../types';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
 import { tr, trSubject, trItem } from '../utils/tr';
 import { Clock, Bookmark, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export const TestTakingPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user, updateProfileState } = useAuth();
   const { t, i18n } = useTranslation(['tests', 'common']);
 
   const [test, setTest] = useState<ActiveTest | null>(null);
@@ -114,6 +116,15 @@ export const TestTakingPage: React.FC = () => {
         answers: formattedAnswers,
         timeTakenSeconds: totalTimeSpentSeconds
       });
+
+      if (res.data?.result?.totalPoints !== undefined && user?.profile) {
+        updateProfileState({
+          profile: {
+            ...user.profile,
+            points: res.data.result.totalPoints,
+          },
+        });
+      }
 
       // Navigate to Result Analysis Page with state
       navigate(`/tests/${test.id}/results`, { state: { result: res.data.result } });

@@ -232,6 +232,8 @@ export interface TestResult {
   maxScore: number;
   percentage: number;
   accuracy: number;
+  pointsEarned?: number;
+  totalPoints?: number;
   timeTakenSeconds: number;
   correctCount: number;
   wrongCount: number;

@@ -94,6 +94,26 @@ export const TestResultPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Points Earned Banner */}
+      {(result.pointsEarned ?? 0) > 0 && (
+        <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-5 py-3.5 flex items-center justify-between">
+          <div className="flex items-center space-x-2.5 text-emerald-300 font-bold text-sm">
+            <span>⭐</span>
+            <span>
+              {tr(
+                `અભિનંદન! આ પરીક્ષામાં ${result.percentage}% મેળવવા બદલ તમને +${result.pointsEarned} પોઈન્ટ્સ મળ્યા છે!`,
+                `Congratulations! You earned +${result.pointsEarned} points for scoring ${result.percentage}% in this exam!`
+              )}
+            </span>
+          </div>
+          {result.totalPoints !== undefined && (
+            <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-500/30">
+              {tr('કુલ પોઈન્ટ્સ:', 'Total Points:')} {result.totalPoints}
+            </span>
+          )}
+        </div>
+      )}
+
       {/* AI Remedial Support Highlight Banner (Activated when score < 50% or remedial requested) */}
       {(result.percentage < 50 || result.requiresRemedial || remedialCompleted) && (
         <div className="bg-gradient-to-r from-amber-950/50 via-orange-950/40 to-slate-900 border-2 border-amber-500/40 rounded-3xl p-6 shadow-xl space-y-4">

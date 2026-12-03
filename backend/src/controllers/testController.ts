@@ -322,6 +322,29 @@ export const submitTest = async (req: AuthenticatedRequest, res: Response) => {
       }
     });
 
+    // Award points based on exam percentage:
+    // >= 80% -> 5 pts, >= 70% -> 4 pts, >= 60% -> 3 pts, >= 50% -> 2 pts
+    let examPointsEarned = 0;
+    if (percentage >= 80) examPointsEarned = 5;
+    else if (percentage >= 70) examPointsEarned = 4;
+    else if (percentage >= 60) examPointsEarned = 3;
+    else if (percentage >= 50) examPointsEarned = 2;
+
+    let updatedTotalPoints: number | undefined;
+    if (examPointsEarned > 0) {
+      const updated = await prisma.studentProfile.updateMany({
+        where: { userId },
+        data: { points: { increment: examPointsEarned } },
+      });
+      if (updated.count > 0) {
+        const prof = await prisma.studentProfile.findUnique({
+          where: { userId },
+          select: { points: true },
+        });
+        updatedTotalPoints = prof?.points;
+      }
+    }
+
     res.json({
       message: 'Test submitted successfully',
       result: {
@@ -334,6 +357,8 @@ export const submitTest = async (req: AuthenticatedRequest, res: Response) => {
         maxScore,
         percentage,
         accuracy,
+        pointsEarned: examPointsEarned,
+        totalPoints: updatedTotalPoints,
         timeTakenSeconds: timeTakenSeconds || 0,
         correctCount,
         wrongCount,
