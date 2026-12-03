@@ -215,7 +215,7 @@ export const FlnPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-                {tr(`પ્રવૃત્તિ ${activeActivity.number}`, `Activity ${activeActivity.number}`)} • {activeActivity.pagesRef}
+                {tr(`પ્રવૃત્તિ ${activeActivity.number}`, `Activity ${activeActivity.number}`)}
               </span>
               <h2 className="text-xl font-bold text-white mt-0.5">
                 {tr(activeActivity.titleGu, activeActivity.titleEn)}
@@ -401,8 +401,6 @@ export const FlnPage: React.FC = () => {
                       ? tr('ભાષા (વાંચન-લેખન)', 'Literacy')
                       : tr('ગણિત (સંખ્યાજ્ઞાન)', 'Numeracy')}
                   </span>
-
-                  <span className="text-xs text-slate-400">{activity.pagesRef}</span>
                 </div>
 
                 <div>
