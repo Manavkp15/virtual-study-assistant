@@ -100,6 +100,7 @@ export const getAdminOverview = async (req: AuthenticatedRequest, res: Response)
         udiseCode: s.profile?.udiseCode || '',
         standard: s.profile?.standard || 'Standard 8',
         streakCount: s.profile?.streakCount || 0,
+        points: s.profile?.points || 0,
         testsAttempted: s._count.attempts,
         createdAt: s.createdAt
       })),

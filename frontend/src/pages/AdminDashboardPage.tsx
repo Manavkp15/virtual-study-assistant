@@ -793,6 +793,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <th className="px-4 py-3">{tr('ઈમેઇલ સરનામું', 'Email Address')}</th>
                     <th className="px-4 py-3">{tr('શૈક્ષણિક ધોરણ', 'Academic Standard')}</th>
                     <th className="px-4 py-3">{tr('નિયમિતતા', 'Streak')}</th>
+                    <th className="px-4 py-3">{tr('પોઈન્ટ્સ', 'Points')}</th>
                     <th className="px-4 py-3">{tr('આપેલ ટેસ્ટ', 'Tests Attempted')}</th>
                     <th className="px-4 py-3">{tr('સ્થિતિ', 'Status')}</th>
                     <th className="px-4 py-3 text-right">{tr('ક્રિયા', 'Actions')}</th>
@@ -801,7 +802,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-800">
                   {filteredStudents.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                      <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
                         {tr(
                           `${getStandardLabel(rosterStandardFilter)} માટે કોઈ વિદ્યાર્થી મળ્યા નથી`,
                           `No students found for ${rosterStandardFilter}`,
@@ -828,6 +829,9 @@ export const AdminDashboardPage: React.FC = () => {
                         <td className="px-4 py-3 font-bold text-blue-400">📚 {getStandardLabel(st.standard || 'Standard 8')}</td>
                         <td className="px-4 py-3 font-bold text-amber-400">
                           {`${st.streakCount} ${tr('દિવસ 🔥', 'Days 🔥')}`}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-emerald-400">
+                          {`⭐ ${st.points ?? 0} ${tr('પોઈન્ટ્સ', 'Pts')}`}
                         </td>
                         <td className="px-4 py-3 font-bold text-blue-400">
                           {`${st.testsAttempted} ${tr('ટેસ્ટ', 'Tests')}`}
