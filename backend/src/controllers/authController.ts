@@ -102,6 +102,7 @@ export const register = async (req: Request, res: Response) => {
             availableHoursPerDay: 2.5,
             targetPercentage: 85.0,
             streakCount: 1,
+            points: 2,
             lastActiveDate: new Date()
           }
         } : undefined
@@ -222,23 +223,36 @@ export const login = async (req: Request, res: Response) => {
       });
     }
 
-    // Update streak count if student
+    // Update strict daily login streak & award +2 points once per calendar day (IST)
+    let updatedProfile = user.profile;
+    let pointsAwarded = 0;
     if (user.role === 'STUDENT' && user.profile) {
+      const toIstDate = (d: Date) =>
+        d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
       const now = new Date();
-      const lastActive = new Date(user.profile.lastActiveDate);
-      const diffHours = (now.getTime() - lastActive.getTime()) / (1000 * 3600);
+      const todayStr = toIstDate(now);
+      const yesterdayStr = toIstDate(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+      const lastStr = toIstDate(new Date(user.profile.lastActiveDate));
 
       let newStreak = user.profile.streakCount;
-      if (diffHours >= 24 && diffHours < 48) {
+      if (lastStr === todayStr) {
+        // Already logged in today: strict rule — no duplicate daily points
+        pointsAwarded = 0;
+      } else if (lastStr === yesterdayStr) {
         newStreak += 1;
-      } else if (diffHours >= 48) {
+        pointsAwarded = 2;
+      } else {
+        // Missed a day: strict streak reset to 1, still award +2 points for today's login
         newStreak = 1;
+        pointsAwarded = 2;
       }
 
-      await prisma.studentProfile.update({
+      updatedProfile = await prisma.studentProfile.update({
         where: { userId: user.id },
         data: {
           streakCount: newStreak,
+          points: (user.profile.points || 0) + pointsAwarded,
           lastActiveDate: now
         }
       });
@@ -276,8 +290,9 @@ export const login = async (req: Request, res: Response) => {
         subjects: assignedSubjects,
         teacherSubjects: combinedObjs,
         emailVerified: user.emailVerified,
-        profile: user.profile
-      }
+        profile: updatedProfile
+      },
+      pointsAwarded
     });
   } catch (error: any) {
     console.error('Login error:', error);

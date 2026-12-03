@@ -33,6 +33,7 @@ export interface StudentProfile {
   examDate?: string;
   targetPercentage: number;
   streakCount: number;
+  points?: number;
 }
 
 export interface Subject {

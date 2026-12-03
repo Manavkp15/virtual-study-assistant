@@ -284,11 +284,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         )}
 
-        {/* Streak Badge (Student Only) */}
+        {/* Streak & Points Badges (Student Only) */}
         {user?.role === 'STUDENT' && (
-          <div className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold text-xs shadow-sm">
-            <Flame className="w-3.5 h-3.5 fill-amber-400" />
-            <span>{user?.profile?.streakCount || 1} {t('streak')}</span>
+          <div className="hidden sm:flex items-center space-x-2">
+            <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold text-xs shadow-sm">
+              <Flame className="w-3.5 h-3.5 fill-amber-400" />
+              <span>{user?.profile?.streakCount || 1} {t('streak')}</span>
+            </div>
+            <div
+              className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-bold text-xs shadow-sm"
+              title={tr('દૈનિક લોગિન પર +2 પોઈન્ટ્સ મળે છે', '+2 points awarded once per daily login', 'दैनिक लॉगिन पर +2 अंक मिलते हैं')}
+            >
+              <span>⭐ {user?.profile?.points ?? 0} {tr('પોઈન્ટ્સ', 'Pts', 'अंक')}</span>
+            </div>
           </div>
         )}
 
