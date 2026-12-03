@@ -7,6 +7,15 @@ import { useAuth } from '../context/AuthContext';
 import { TeacherTestCreator } from '../components/TeacherTestCreator';
 import { TeacherTestResults } from '../components/TeacherTestResults';
 import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip
+} from 'recharts';
+import {
   TEACHER_SUBJECTS,
   getLocalizedSubjectName,
   getUserAssignedSubjects,
@@ -37,7 +46,8 @@ import {
   AlertCircle,
   Clock,
   CheckCircle,
-  Sparkles
+  Sparkles,
+  BarChart3
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -845,6 +855,79 @@ export const AdminDashboardPage: React.FC = () => {
               </table>
             </div>
           </div>
+
+          {/* Student Test Performance Chart */}
+          {overview?.recentAttempts && overview.recentAttempts.length > 0 && (
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-base text-white flex items-center space-x-2">
+                    <BarChart3 className="w-5 h-5 text-indigo-400" />
+                    <span>{tr('વિદ્યાર્થી ટેસ્ટ પ્રદર્શન ચાર્ટ', 'Student Test Performance Chart')}</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {tr('તાજેતરની કસોટીઓમાં વિદ્યાર્થીઓની ટકાવારી (%)', 'Recent student test scores (%)')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('TEST_RESULTS');
+                    navigate('/teacher-dashboard?tab=test-results', { replace: true });
+                  }}
+                  className="text-xs font-bold text-indigo-400 hover:text-indigo-300 self-start sm:self-auto"
+                >
+                  {tr('બધા પરિણામો જુઓ →', 'View All Results →')}
+                </button>
+              </div>
+
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={overview.recentAttempts.map((ra: any) => ({
+                      name: ra.studentName?.length > 14 ? `${ra.studentName.slice(0, 12)}…` : ra.studentName,
+                      fullName: ra.studentName,
+                      testTitle: trItem(ra.testTitleGu, ra.testTitle),
+                      subjectName: trSubject({ name: ra.subjectName, nameGu: ra.subjectNameGu }),
+                      percentage: Math.round(ra.percentage * 10) / 10
+                    }))}
+                    margin={{ top: 10, right: 12, left: -15, bottom: 20 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      stroke="#94a3b8"
+                      tick={{ fill: '#94a3b8', fontSize: 11 }}
+                      angle={-15}
+                      textAnchor="end"
+                      height={45}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      stroke="#94a3b8"
+                      tick={{ fill: '#94a3b8', fontSize: 11 }}
+                      tickFormatter={(v) => `${v}%`}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        borderColor: '#334155',
+                        borderRadius: '12px',
+                        color: '#f8fafc',
+                        fontSize: '12px'
+                      }}
+                      formatter={(value: any) => [`${value}%`, tr('સ્કોર', 'Score')]}
+                      labelFormatter={(_, payload) => {
+                        const item = payload?.[0]?.payload;
+                        return item ? `${item.fullName} — ${item.testTitle} (${item.subjectName})` : '';
+                      }}
+                    />
+                    <Bar dataKey="percentage" fill="#6366f1" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -967,6 +1050,79 @@ export const AdminDashboardPage: React.FC = () => {
               </table>
             </div>
           </div>
+
+          {/* Student Test Performance Chart */}
+          {overview?.recentAttempts && overview.recentAttempts.length > 0 && (
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-base text-white flex items-center space-x-2">
+                    <BarChart3 className="w-5 h-5 text-indigo-400" />
+                    <span>{tr('વિદ્યાર્થી ટેસ્ટ પ્રદર્શન ચાર્ટ', 'Student Test Performance Chart')}</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    {tr('તાજેતરની કસોટીઓમાં વિદ્યાર્થીઓની ટકાવારી (%)', 'Recent student test scores (%)')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('TEST_RESULTS');
+                    navigate('/teacher-dashboard?tab=test-results', { replace: true });
+                  }}
+                  className="text-xs font-bold text-indigo-400 hover:text-indigo-300 self-start sm:self-auto"
+                >
+                  {tr('બધા પરિણામો જુઓ →', 'View All Results →')}
+                </button>
+              </div>
+
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={overview.recentAttempts.map((ra: any) => ({
+                      name: ra.studentName?.length > 14 ? `${ra.studentName.slice(0, 12)}…` : ra.studentName,
+                      fullName: ra.studentName,
+                      testTitle: trItem(ra.testTitleGu, ra.testTitle),
+                      subjectName: trSubject({ name: ra.subjectName, nameGu: ra.subjectNameGu }),
+                      percentage: Math.round(ra.percentage * 10) / 10
+                    }))}
+                    margin={{ top: 10, right: 12, left: -15, bottom: 20 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      stroke="#94a3b8"
+                      tick={{ fill: '#94a3b8', fontSize: 11 }}
+                      angle={-15}
+                      textAnchor="end"
+                      height={45}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      stroke="#94a3b8"
+                      tick={{ fill: '#94a3b8', fontSize: 11 }}
+                      tickFormatter={(v) => `${v}%`}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#0f172a',
+                        borderColor: '#334155',
+                        borderRadius: '12px',
+                        color: '#f8fafc',
+                        fontSize: '12px'
+                      }}
+                      formatter={(value: any) => [`${value}%`, tr('સ્કોર', 'Score')]}
+                      labelFormatter={(_, payload) => {
+                        const item = payload?.[0]?.payload;
+                        return item ? `${item.fullName} — ${item.testTitle} (${item.subjectName})` : '';
+                      }}
+                    />
+                    <Bar dataKey="percentage" fill="#6366f1" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

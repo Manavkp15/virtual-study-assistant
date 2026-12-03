@@ -5,8 +5,22 @@ import { tr, trSubject, trItem, getLocalizedStandardLabel } from '../utils/tr';
 import { useAuth } from '../context/AuthContext';
 import * as XLSX from 'xlsx';
 import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts';
+import {
   FileCheck2,
   Award,
+  BarChart3,
   Search,
   Filter,
   Download,
@@ -207,6 +221,39 @@ export const TeacherTestResults: React.FC<TeacherTestResultsProps> = ({
     return 0;
   });
 
+  // Chart datasets derived from current filtered attempts
+  const studentChartData = processedAttempts.slice(0, 15).map(a => ({
+    name: a.studentName.length > 14 ? `${a.studentName.slice(0, 12)}…` : a.studentName,
+    fullName: a.studentName,
+    testTitle: trItem(a.testTitleGu, a.testTitle),
+    scorePct: a.percentage,
+    accuracyPct: a.accuracy,
+    scoreLabel: `${a.score}/${a.maxScore}`
+  }));
+
+  const bandDistributionData = [
+    {
+      name: tr('ઉત્કૃષ્ટ (75%+)', 'Excellent (75%+)'),
+      value: processedAttempts.filter(a => a.percentage >= 75).length,
+      color: '#10b981'
+    },
+    {
+      name: tr('સારું (60-74%)', 'Good (60-74%)'),
+      value: processedAttempts.filter(a => a.percentage >= 60 && a.percentage < 75).length,
+      color: '#3b82f6'
+    },
+    {
+      name: tr('સામાન્ય (50-59%)', 'Average (50-59%)'),
+      value: processedAttempts.filter(a => a.percentage >= 50 && a.percentage < 60).length,
+      color: '#f59e0b'
+    },
+    {
+      name: tr('સહાય જરૂરી (<50%)', 'Remedial (<50%)'),
+      value: processedAttempts.filter(a => a.percentage < 50).length,
+      color: '#f43f5e'
+    }
+  ].filter(d => d.value > 0);
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -330,6 +377,134 @@ export const TeacherTestResults: React.FC<TeacherTestResultsProps> = ({
           </span>
         </div>
       </div>
+
+      {/* Student Test Performance Charts */}
+      {processedAttempts.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Bar Chart: Student Score % vs Accuracy % */}
+          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center space-x-2">
+                  <BarChart3 className="w-4 h-4 text-blue-400" />
+                  <span>{tr('વિદ્યાર્થી ટેસ્ટ પ્રદર્શન ચાર્ટ', 'Student Test Performance Chart')}</span>
+                </h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  {tr('વિદ્યાર્થી-વાર મેળવેલ ટકાવારી (%) અને ચોકસાઈ (%)', 'Score percentage (%) and accuracy (%) across student attempts')}
+                </p>
+              </div>
+              <span className="text-[11px] font-semibold text-slate-400 bg-slate-800 px-2.5 py-1 rounded-lg">
+                {tr('ટોચના', 'Showing')} {studentChartData.length}
+              </span>
+            </div>
+
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={studentChartData} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    stroke="#94a3b8"
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    angle={-15}
+                    textAnchor="end"
+                    height={45}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    stroke="#94a3b8"
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
+                    tickFormatter={(v) => `${v}%`}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      borderColor: '#334155',
+                      borderRadius: '12px',
+                      color: '#f8fafc',
+                      fontSize: '12px'
+                    }}
+                    formatter={(value: any, name: string) => [
+                      `${value}%`,
+                      name === 'scorePct' ? tr('સ્કોર %', 'Score %') : tr('ચોકસાઈ %', 'Accuracy %')
+                    ]}
+                    labelFormatter={(_, payload) => {
+                      const item = payload?.[0]?.payload;
+                      return item ? `${item.fullName} — ${item.testTitle} (${item.scoreLabel})` : '';
+                    }}
+                  />
+                  <Legend
+                    wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }}
+                    formatter={(value) =>
+                      value === 'scorePct' ? tr('સ્કોર (%)', 'Score (%)') : tr('ચોકસાઈ (%)', 'Accuracy (%)')
+                    }
+                  />
+                  <Bar dataKey="scorePct" fill="#6366f1" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                  <Bar dataKey="accuracyPct" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Pie Chart: Performance Band Distribution */}
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div>
+              <h3 className="text-sm font-bold text-white flex items-center space-x-2">
+                <Award className="w-4 h-4 text-emerald-400" />
+                <span>{tr('પ્રદર્શન વર્ગીકરણ', 'Performance Breakdown')}</span>
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {tr('સ્કોર સ્તર મુજબ વિદ્યાર્થીઓની સંખ્યા', 'Distribution by score tier')}
+              </p>
+            </div>
+
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={bandDistributionData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={48}
+                    outerRadius={78}
+                    paddingAngle={4}
+                    dataKey="value"
+                  >
+                    {bandDistributionData.map((entry, idx) => (
+                      <Cell key={`cell-${idx}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      borderColor: '#334155',
+                      borderRadius: '12px',
+                      color: '#f8fafc',
+                      fontSize: '12px'
+                    }}
+                    formatter={(value: any) => [`${value} ${tr('પ્રયાસ', 'attempts')}`, '']}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              {bandDistributionData.map((item) => (
+                <div
+                  key={item.name}
+                  className="flex items-center justify-between bg-slate-950/60 border border-slate-800 rounded-xl px-2.5 py-1.5"
+                >
+                  <span className="flex items-center space-x-1.5 truncate text-slate-300">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <span className="truncate">{item.name}</span>
+                  </span>
+                  <span className="font-bold text-white ml-1">{item.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filter & Search Toolbar */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
