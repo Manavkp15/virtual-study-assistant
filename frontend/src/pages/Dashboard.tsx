@@ -256,10 +256,10 @@ export const Dashboard: React.FC = () => {
               </Link>
             </div>
 
-            <div className="h-64 w-full">
+            <div className="w-full min-w-0" style={{ height: 256 }}>
               {analyticsOverview.recentTrends.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={analyticsOverview.recentTrends}>
+                <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                  <AreaChart data={analyticsOverview.recentTrends} margin={{ top: 10, right: 16, left: 4, bottom: 10 }}>
                     <defs>
                       <linearGradient id="colorPerc" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.4}/>
@@ -268,15 +268,16 @@ export const Dashboard: React.FC = () => {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                     <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                    <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} />
+                    <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} tickFormatter={(v) => `${v}%`} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }}
+                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', color: '#f8fafc' }}
                     />
                     <Area
                       type="monotone"
                       dataKey="percentage"
                       stroke="#3b82f6"
                       strokeWidth={3}
+                      dot={{ r: 5 }}
                       fillOpacity={1}
                       fill="url(#colorPerc)"
                       name={tr('ટકાવારી %', 'Percentage %')}

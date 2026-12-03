@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import api from '../services/api';
 import { useTranslation } from 'react-i18next';
 import { tr, trSubject, trItem } from '../utils/tr';
+import { useAuth } from '../context/AuthContext';
+import { TeacherTestResults } from '../components/TeacherTestResults';
 import {
   BarChart3,
   TrendingUp,
@@ -29,6 +31,7 @@ import {
 } from 'recharts';
 
 export const AnalyticsPage: React.FC = () => {
+  const { user } = useAuth();
   const { t, i18n } = useTranslation(['analytics', 'common']);
   const [analytics, setAnalytics] = useState<any | null>(null);
   const [prediction, setPrediction] = useState<any | null>(null);
@@ -37,8 +40,13 @@ export const AnalyticsPage: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
 
   const isGu = i18n.language === 'gu';
+  const isTeacherOrAdmin = user?.role === 'TEACHER' || user?.role === 'ADMIN';
 
   useEffect(() => {
+    if (isTeacherOrAdmin) {
+      setLoading(false);
+      return;
+    }
     const fetchData = async () => {
       try {
         const [analRes, predRes, dashRes] = await Promise.all([
@@ -56,7 +64,11 @@ export const AnalyticsPage: React.FC = () => {
       }
     };
     fetchData();
-  }, [i18n.language]);
+  }, [i18n.language, isTeacherOrAdmin]);
+
+  if (isTeacherOrAdmin) {
+    return <TeacherTestResults />;
+  }
 
   const handleExportExcel = () => {
     if (!analytics) return;
@@ -205,19 +217,25 @@ export const AnalyticsPage: React.FC = () => {
             <TrendingUp className="w-4 h-4 text-blue-400" />
             <span>{t('scoreTrend')} & {t('accuracyTrend')}</span>
           </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={analytics.recentTrends}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
-                <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
-                <Legend />
-                <Line type="monotone" dataKey="percentage" stroke="#3b82f6" strokeWidth={3} name={t('scoreTrend')} />
-                <Line type="monotone" dataKey="accuracy" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" name={t('accuracyTrend')} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          {analytics.recentTrends && analytics.recentTrends.length > 0 ? (
+            <div className="w-full min-w-0" style={{ height: 256 }}>
+              <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                <LineChart data={analytics.recentTrends} margin={{ top: 10, right: 16, left: 4, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
+                  <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', color: '#f8fafc' }} />
+                  <Legend />
+                  <Line type="monotone" dataKey="percentage" stroke="#3b82f6" strokeWidth={3} dot={{ r: 5 }} name={t('scoreTrend')} />
+                  <Line type="monotone" dataKey="accuracy" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={{ r: 4 }} name={t('accuracyTrend')} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-xs text-slate-400 bg-slate-950/40 rounded-2xl border border-slate-800">
+              {tr('હજુ સુધી કોઈ ટેસ્ટ ડેટા ઉપલબ્ધ નથી.', 'No test trend data yet. Complete a test to view your trend.')}
+            </div>
+          )}
         </div>
 
         {/* Chart 2: Subject Performance Comparison */}
@@ -226,19 +244,25 @@ export const AnalyticsPage: React.FC = () => {
             <BarChart3 className="w-4 h-4 text-indigo-400" />
             <span>{t('subjectPerformance')}</span>
           </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={subjectPerformanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="displayName" stroke="#64748b" fontSize={11} />
-                <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
-                <Legend />
-                <Bar dataKey="averagePercentage" fill="#6366f1" radius={[8, 8, 0, 0]} name={t('averageScore')} />
-                <Bar dataKey="accuracy" fill="#3b82f6" radius={[8, 8, 0, 0]} name={t('averageAccuracy')} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {subjectPerformanceData.length > 0 ? (
+            <div className="w-full min-w-0" style={{ height: 256 }}>
+              <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                <BarChart data={subjectPerformanceData} margin={{ top: 10, right: 16, left: 4, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="displayName" stroke="#64748b" fontSize={11} interval={0} />
+                  <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', color: '#f8fafc' }} />
+                  <Legend />
+                  <Bar dataKey="averagePercentage" fill="#6366f1" radius={[8, 8, 0, 0]} maxBarSize={38} name={t('averageScore')} />
+                  <Bar dataKey="accuracy" fill="#3b82f6" radius={[8, 8, 0, 0]} maxBarSize={38} name={t('averageAccuracy')} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-xs text-slate-400 bg-slate-950/40 rounded-2xl border border-slate-800">
+              {tr('વિષય મુજબ પ્રદર્શન જોવા માટે ટેસ્ટ આપો.', 'Take a test to view subject-wise performance.')}
+            </div>
+          )}
         </div>
 
         {/* Chart 3: Correct vs Wrong vs Unanswered Ratio */}
@@ -247,19 +271,25 @@ export const AnalyticsPage: React.FC = () => {
             <PieIcon className="w-4 h-4 text-emerald-400" />
             <span>{t('correctAnswers')} / {t('wrongAnswers')}</span>
           </h3>
-          <div className="h-64 flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80} label>
-                  {pieData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+          {pieData.some(d => d.value > 0) ? (
+            <div className="w-full min-w-0" style={{ height: 256 }}>
+              <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                <PieChart>
+                  <Pie data={pieData.filter(d => d.value > 0)} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={42} outerRadius={78} paddingAngle={3} label>
+                    {pieData.filter(d => d.value > 0).map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', color: '#f8fafc' }} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-xs text-slate-400 bg-slate-950/40 rounded-2xl border border-slate-800">
+              {tr('હજુ સુધી કોઈ પ્રશ્ન જવાબ ડેટા નથી.', 'No answer breakdown data yet.')}
+            </div>
+          )}
         </div>
 
         {/* Chart 4: Difficulty-wise Accuracy Breakdown */}
@@ -268,17 +298,23 @@ export const AnalyticsPage: React.FC = () => {
             <Target className="w-4 h-4 text-purple-400" />
             <span>{t('difficultyWisePerformance')}</span>
           </h3>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={difficultyPerformanceData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="displayName" stroke="#64748b" fontSize={11} />
-                <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} />
-                <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px' }} />
-                <Bar dataKey="accuracy" fill="#8b5cf6" radius={[8, 8, 0, 0]} name={t('averageAccuracy')} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {difficultyPerformanceData.length > 0 ? (
+            <div className="w-full min-w-0" style={{ height: 256 }}>
+              <ResponsiveContainer width="100%" height={256} minWidth={0}>
+                <BarChart data={difficultyPerformanceData} margin={{ top: 10, right: 16, left: 4, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <XAxis dataKey="displayName" stroke="#64748b" fontSize={11} interval={0} />
+                  <YAxis domain={[0, 100]} stroke="#64748b" fontSize={11} tickFormatter={(v) => `${v}%`} />
+                  <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '0.75rem', fontSize: '12px', color: '#f8fafc' }} />
+                  <Bar dataKey="accuracy" fill="#8b5cf6" radius={[8, 8, 0, 0]} maxBarSize={42} name={t('averageAccuracy')} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-xs text-slate-400 bg-slate-950/40 rounded-2xl border border-slate-800">
+              {tr('કઠિનતા મુજબ પ્રદર્શન જોવા માટે ટેસ્ટ આપો.', 'Take a test to view difficulty-wise accuracy.')}
+            </div>
+          )}
         </div>
       </div>
     </div>
