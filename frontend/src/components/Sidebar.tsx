@@ -247,6 +247,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           { name: tr('શિક્ષકો', 'Teachers', 'शिक्षक'), path: '/teacher-dashboard?tab=teachers', icon: Users },
           { name: tr('વિષયો', 'Subjects', 'विषय'), path: '/teacher-dashboard?tab=subjects', icon: BookOpen },
           { name: tr('પ્રશ્ન બેંક', 'Question Bank', 'प्रश्न बैंक'), path: '/teacher-dashboard?tab=questions', icon: FileQuestion },
+          { name: tr('FLN વિદ્યાર્થી માર્ક્સ', 'FLN Student Marks', 'FLN विद्यार्थी अंक'), path: '/teacher/fln', icon: FileText },
           { name: tr('પ્રકરણો', 'Chapters', 'અध्याय'), path: '/teacher-dashboard?tab=chapters', icon: Bookmark },
           { name: tr('મુદ્દાઓ', 'Topics', 'टॉपिक'), path: '/teacher-dashboard?tab=topics', icon: Tag },
           { name: tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री'), path: '/teacher/materials', icon: Library },
