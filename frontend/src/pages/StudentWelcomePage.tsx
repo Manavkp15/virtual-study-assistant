@@ -115,7 +115,8 @@ export const StudentWelcomePage: React.FC = () => {
   }, []);
 
   return (
-    <div className="max-w-4xl mx-auto py-4 space-y-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-4xl mx-auto space-y-6">
       {/* Welcome Banner */}
       <div className="bg-gradient-to-r from-indigo-950/90 via-slate-900 to-emerald-950/70 border border-indigo-500/30 rounded-3xl p-7 shadow-xl space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-semibold">
@@ -268,6 +269,7 @@ export const StudentWelcomePage: React.FC = () => {
           {tr('ડેશબોર્ડ પર આગળ વધો', 'Continue to Dashboard')}
           <ArrowRight className="w-4 h-4" />
         </button>
+      </div>
       </div>
     </div>
   );

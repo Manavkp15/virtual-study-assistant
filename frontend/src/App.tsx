@@ -212,6 +212,19 @@ const StudentRoute: React.FC = () => {
 };
 
 // Default home redirection guard
+const RequireAuthFullScreen: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+};
+
 const IndexRedirect: React.FC = () => {
   const { user } = useAuth();
   if (user?.role === 'ADMIN' || user?.role === 'TEACHER') {
@@ -237,6 +250,16 @@ export const App: React.FC = () => {
               <Route path="/register" element={<Register />} />
               <Route path="/teacher-register" element={<Register />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+              {/* Full Screen Student Welcome Route */}
+              <Route
+                path="/welcome"
+                element={
+                  <RequireAuthFullScreen>
+                    <StudentWelcomePage />
+                  </RequireAuthFullScreen>
+                }
+              />
 
               {/* Full Screen Exam Mode Route */}
               <Route
@@ -298,7 +321,6 @@ export const App: React.FC = () => {
                 <Route path="/ncert" element={<NcertKnowledgeBasePage />} />
                 <Route path="/fln" element={<FlnPage />} />
                 <Route path="/point-history" element={<PointHistoryPage />} />
-                <Route path="/welcome" element={<StudentWelcomePage />} />
                 <Route path="/profile" element={<ProfilePage />} />
 
                 <Route path="*" element={<IndexRedirect />} />
