@@ -103,6 +103,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (path.startsWith('/study-materials') || path.startsWith('/teacher/materials')) {
       return tr('અભ્યાસ સાહિત્ય', 'Study Materials', 'अध्ययन सामग्री');
     }
+    if (path.startsWith('/welcome')) {
+      return tr('સ્વાગત છે', 'Welcome', 'स्वागत है');
+    }
     if (path.startsWith('/point-history')) {
       return tr('પોઈન્ટ ઇતિહાસ', 'Point History', 'अंक इतिहास');
     }

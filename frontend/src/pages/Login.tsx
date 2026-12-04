@@ -119,7 +119,7 @@ export const Login: React.FC = () => {
       const isTeacherRole = loggedInUser?.role
         ? (loggedInUser.role === 'TEACHER' || loggedInUser.role === 'ADMIN')
         : activeRoleTab === 'TEACHER';
-      navigate(isTeacherRole ? '/teacher-dashboard' : '/dashboard');
+      navigate(isTeacherRole ? '/teacher-dashboard' : '/welcome');
     } catch (err: any) {
       const errData = err.response?.data;
       const status = err.response?.status;

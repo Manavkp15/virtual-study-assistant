@@ -48,8 +48,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, pass: string) => {
     const res = await api.post('/auth/login', { email, password: pass });
-    const { token: jwtToken, user: userData } = res.data;
+    const { token: jwtToken, user: userData, pointsAwarded } = res.data;
     localStorage.setItem('vsa_token', jwtToken);
+    sessionStorage.setItem('vsa_login_points_awarded', String(pointsAwarded ?? 0));
     // Ensure no plaintext credentials are stored
     localStorage.removeItem('vsa_saved_email');
     localStorage.removeItem('vsa_saved_password');

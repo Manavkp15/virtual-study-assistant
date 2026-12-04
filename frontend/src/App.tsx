@@ -31,6 +31,7 @@ import { NcertKnowledgeBasePage } from './pages/NcertKnowledgeBasePage';
 import { FlnPage } from './pages/FlnPage';
 import { TeacherFlnPage } from './pages/TeacherFlnPage';
 import { PointHistoryPage } from './pages/PointHistoryPage';
+import { StudentWelcomePage } from './pages/StudentWelcomePage';
 import { ParentDashboardPage } from './pages/ParentDashboardPage';
 import { PomodoroProvider, usePomodoro } from './context/PomodoroContext';
 import { PomodoroMiniWidget } from './components/PomodoroMiniWidget';
@@ -297,6 +298,7 @@ export const App: React.FC = () => {
                 <Route path="/ncert" element={<NcertKnowledgeBasePage />} />
                 <Route path="/fln" element={<FlnPage />} />
                 <Route path="/point-history" element={<PointHistoryPage />} />
+                <Route path="/welcome" element={<StudentWelcomePage />} />
                 <Route path="/profile" element={<ProfilePage />} />
 
                 <Route path="*" element={<IndexRedirect />} />
